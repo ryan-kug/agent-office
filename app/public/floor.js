@@ -5,7 +5,7 @@ const minute = 60_000;
 const asleepAfter = 3 * 60 * minute;
 
 function moodOf(employee) {
-  if (employee.status !== 'done') return employee.status;
+  if (employee.status !== 'done' && !employee.isSeated) return employee.status;
   return Date.now() - employee.lastActivityAt > asleepAfter
     ? 'asleep'
     : 'resting';
@@ -141,6 +141,7 @@ export function floorFor(
         line: lineOf(employee),
         look: posing.get(employee.id) ?? looks[employee.id],
         isPosing: posing.has(employee.id),
+        isSeated: employee.isSeated === true,
         isPowered: employee.isPowered === true,
       }))
     ),
@@ -150,7 +151,7 @@ export function floorFor(
     ),
     departments
       .flatMap(({ members }) => members)
-      .filter(({ status }) => status === 'needs-you')
+      .filter(({ status, isSeated }) => status === 'needs-you' && !isSeated)
       .toSorted((a, b) => a.lastActivityAt - b.lastActivityAt)
       .map(({ id }) => id),
   ];

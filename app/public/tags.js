@@ -103,6 +103,16 @@ export class Tags {
         });
         continue;
       }
+      if (employee.isSeated) {
+        if (!isReadable && !isHovered) continue;
+        const later = this.tagFor(`speech ${id}`, 'speech');
+        setTag(later, 'Later', 'later');
+        putTag(later, scene.project([person.x, 2.1, person.z]), {
+          layer: 'speech',
+          isAbove: true,
+        });
+        continue;
+      }
       const speech = {
         working: employee.line,
         'needs-you': employee.line,

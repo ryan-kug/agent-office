@@ -423,6 +423,7 @@ function claudeEmployees(since) {
           status,
           isUnread: status === 'done' && record.openedAt < record.turnEndedAt,
           openedAt: record.openedAt,
+          turnEndedAt: record.turnEndedAt,
           doing,
           saying,
           recap: busy ? '' : shorten(record.recap, 320),

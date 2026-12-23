@@ -7,6 +7,15 @@ The pictures show the demo office, which you can open with `~/agent-office/offic
 
 ## December 23, 2026
 
+### Let someone sit down
+
+Some questions can wait. **Sit down**, on a yellow note or in a person's window, sends them
+back to their desk with a **Later** tag. They no longer stand at the front desk or appear in
+the notes, and your Mac does not remind you about them. They come back by themselves with
+their next question, or when you choose **Call to front desk**.
+
+![Someone back at their desk with a Later tag, and their window](guide/changelog/sit-down.jpg)
+
 ### Golden hair for the strongest models
 
 Agents on Fable, or with max or ultra effort, now have spiky golden hair and a glowing

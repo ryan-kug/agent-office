@@ -201,7 +201,7 @@ function drawFile(id) {
   if (!file || !employee) return;
   const activity = {
     working: 'at work',
-    'needs-you': 'needs you',
+    'needs-you': employee.isSeated ? 'for later' : 'needs you',
     done: `finished ${timeAgo(employee.lastActivityAt)}${employee.isUnread ? ', unread' : ''}`,
   };
   file.title.textContent = `${names[id]}: ${employee.title}`;
@@ -211,6 +211,10 @@ function drawFile(id) {
       ? `Answer in ${employee.kind}`
       : `Open in ${employee.kind}`;
   file.link.href = employee.link;
+  file.sitButton.hidden = employee.status !== 'needs-you';
+  file.sitButton.textContent = employee.isSeated
+    ? 'Call to front desk'
+    : 'Sit down';
   file.ask.hidden = !employee.ask;
   file.ask.textContent = employee.ask;
   file.now.hidden = employee.status !== 'working' || !employee.doing;
@@ -346,9 +350,13 @@ function openFile(id) {
   });
   file.showsChat = false;
   file.chatButton = makeButton('Show chat', () => toggleChat(file, id));
+  file.sitButton = makeButton('Sit down', () =>
+    setSeated(id, !findEmployee(id)?.isSeated)
+  );
   const tools = make('div', 'tools');
   tools.append(
     file.link,
+    file.sitButton,
     file.chatButton,
     makeButton('Customize', () => customize(file, id)),
     makeButton('Dismiss', () => {
@@ -390,6 +398,11 @@ function openFile(id) {
 
 // ---------- Panels ----------
 
+function shortTime({ status, isSeated, lastActivityAt }) {
+  if (status === 'working') return 'now';
+  return isSeated ? 'later' : timeAgo(lastActivityAt).replace(' ago', '');
+}
+
 function drawFront(departments) {
   const totals = Object.fromEntries(
     filters.map(([key]) => [
@@ -397,10 +410,10 @@ function drawFront(departments) {
       employees.filter((employee) => isIn(employee, key)).length,
     ])
   );
-  document.title =
-    totals['needs-you'] > 0
-      ? `(${totals['needs-you']}) Agent office`
-      : 'Agent office';
+  const waiting = employees.filter(
+    ({ status, isSeated }) => status === 'needs-you' && !isSeated
+  ).length;
+  document.title = waiting > 0 ? `(${waiting}) Agent office` : 'Agent office';
   for (const chip of element('chips').children) {
     chip.firstChild.textContent = totals[chip.dataset.filter];
     chip.setAttribute('aria-pressed', String(filter === chip.dataset.filter));
@@ -418,16 +431,9 @@ function drawFront(departments) {
         row.dataset.id = employee.id;
         const dot = make('i', 'dot');
         dot.dataset.status = employee.status;
+        dot.classList.toggle('later', employee.isSeated);
         row.append(dot, make('span', '', employee.title));
-        row.append(
-          make(
-            'small',
-            '',
-            employee.status === 'working'
-              ? 'now'
-              : timeAgo(employee.lastActivityAt).replace(' ago', '')
-          )
-        );
+        row.append(make('small', '', shortTime(employee)));
         row.title = `${names[employee.id]}: ${employee.title}`;
         if (employee.isUnread) {
           const mark = make('i', 'unread');
@@ -484,22 +490,50 @@ function drawDismissed() {
   );
 }
 
+async function setSeated(id, isSeated) {
+  const name = names[id];
+  if (!(await send('/seated', { id, isSeated })))
+    toast(`${name} could not be sent. Is the office server running?`);
+  else if (isSeated)
+    toast(`${name} sits down, and comes back with the next question.`);
+}
+
+function makeNote(employee) {
+  const note = make('div', 'sticky');
+  const text = makeButton('', () => openFile(employee.id));
+  text.append(
+    make('b', '', employee.ask),
+    make('span', '', `${names[employee.id]}: ${employee.title}`)
+  );
+  const sit = makeButton('Sit down', () => setSeated(employee.id, true), 'sit');
+  sit.setAttribute('aria-label', `Let ${names[employee.id]} sit down`);
+  sit.title = 'Back to their desk until they have something new';
+  note.append(text, sit);
+  return note;
+}
+
 function drawBoard() {
-  const waiting = employees
+  const asking = employees
     .filter((employee) => employee.status === 'needs-you')
     .toSorted((a, b) => b.lastActivityAt - a.lastActivityAt);
-  element('notes').replaceChildren(
-    ...(waiting.length === 0
+  const waiting = asking.filter(({ isSeated }) => !isSeated);
+  const later = asking.length - waiting.length;
+  const rows =
+    waiting.length === 0
       ? [make('p', '', 'Nothing is waiting on you.')]
-      : waiting.map((employee) => {
-          const note = makeButton('', () => openFile(employee.id), 'sticky');
-          note.append(
-            make('b', '', employee.ask),
-            make('span', '', `${names[employee.id]}: ${employee.title}`)
-          );
-          return note;
-        }))
-  );
+      : waiting.map(makeNote);
+  if (later > 0)
+    rows.push(
+      makeButton(
+        `${later} for later`,
+        () => {
+          filter = 'needs-you';
+          draw();
+        },
+        'later'
+      )
+    );
+  element('notes').replaceChildren(...rows);
 }
 
 function nameEveryone() {

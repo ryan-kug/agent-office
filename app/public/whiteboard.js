@@ -49,9 +49,9 @@ export function columnsOf(board, employees) {
   ];
 }
 
-function workerState({ status, lastActivityAt }) {
+function workerState({ status, isSeated, lastActivityAt }) {
   if (status === 'working') return 'on it now';
-  if (status === 'needs-you') return 'needs you';
+  if (status === 'needs-you') return isSeated ? 'for later' : 'needs you';
   return timeAgo(lastActivityAt);
 }
 

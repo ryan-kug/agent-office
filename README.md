@@ -61,6 +61,8 @@ not.
   and **Open in Claude** takes you to it. You reply there, not in the office.
 - **Needs you**, at the top left, lists the chats that wait for your answer. Those
   people stand at the front desk and ring the bell.
+- **Sit down**, on a note, sends someone back to their desk when their question can wait.
+  They come back by themselves with their next question.
 - **A blue dot** means that you have not opened a finished chat yet. Codex does not
   save this, so its people never have one.
 - **Drag** to move, **scroll** to zoom, and **right-drag** to turn. **Show all** brings

@@ -42,6 +42,7 @@ change it.
 - `app/tickets.mjs` and `save-tickets.mjs` hold the whiteboard. `whiteboard-task.md` is the
   prompt of the scheduled task that fills it.
 - `app/reminders.mjs` shows the Mac reminders.
+- `app/seated.mjs` keeps who sits down although their question is open.
 - `app/settings.mjs`, `dismissed.mjs` and `store.mjs` save the office's own files.
 - `app/version.mjs` notices new code. `login.mjs` is start at login.
 - `app/public/` is the page. `scene.js`, `layout.js` and `voxels.js` draw the room, and

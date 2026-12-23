@@ -10,6 +10,7 @@ import { setDismissed, splitDismissed } from './dismissed.mjs';
 import { splitByFolder } from './folders.mjs';
 import { withPower } from './power.mjs';
 import { remind } from './reminders.mjs';
+import { seatPerson, withSeated } from './seated.mjs';
 import {
   readChat,
   readEmployees,
@@ -90,7 +91,7 @@ function snapshot(days) {
     problems.push(`Tickets could not be read: ${error.message}`);
   }
   return JSON.stringify({
-    employees: withPower(assignDepartments(here), settings.powerUp),
+    employees: withPower(assignDepartments(withSeated(here)), settings.powerUp),
     elsewhere: chosen.elsewhere.length,
     departments: departmentNames(),
     dismissed: away.map(({ id, title }) => ({ id, title })),
@@ -126,7 +127,11 @@ setInterval(() => {
   try {
     const { folders, remindAfter } = readSettings();
     const chosen = splitByFolder(readEmployees({ days: 4 }).employees, folders);
-    remind(splitDismissed(chosen.here).here, remindAfter);
+    const { here } = splitDismissed(chosen.here);
+    remind(
+      withSeated(here).filter(({ isSeated }) => !isSeated),
+      remindAfter
+    );
   } catch (error) {
     console.error('Could not look for forgotten questions:', error);
   }
@@ -159,6 +164,15 @@ const changes = {
     return true;
   },
   '/person': savePerson,
+  '/seated': ({ id, isSeated }) => {
+    const employee = readEmployees({ days: 7 }).employees.find(
+      (candidate) => candidate.id === id
+    );
+    if (employee?.status !== 'needs-you' || typeof isSeated !== 'boolean')
+      return false;
+    seatPerson(employee, { isSeated });
+    return true;
+  },
 };
 
 /** Takes JSON from the office page, and from no other website. */
