@@ -1,0 +1,87 @@
+#!/bin/bash
+# The agent office. Run it without a command to see what it can do.
+set -euo pipefail
+
+folder=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+
+# At login macOS knows few folders, so the usual places of Node are listed here.
+find_node() {
+  local node
+  for node in \
+    "$(command -v node || true)" \
+    /opt/homebrew/bin/node /opt/homebrew/opt/node@*/bin/node \
+    /usr/local/bin/node /usr/local/opt/node@*/bin/node \
+    "$HOME"/.nvm/versions/node/*/bin/node \
+    "$HOME"/.volta/tools/image/node/*/bin/node \
+    "$HOME"/.asdf/installs/nodejs/*/bin/node \
+    "$HOME"/.local/share/mise/installs/node/*/bin/node \
+    "$HOME"/.local/share/fnm/node-versions/*/installation/bin/node \
+    "$HOME/Library/Application Support/fnm/node-versions"/*/installation/bin/node; do
+    if [ -x "$node" ] && "$node" -e '
+      const [major, minor] = process.versions.node.split(".").map(Number);
+      process.exit(major > 24 || (major === 24 && minor >= 15) ? 0 : 1);
+    ' 2> /dev/null; then
+      printf '%s\n' "$node"
+      return
+    fi
+  done
+  return 1
+}
+
+# node@24 stays apart from any other Node on this Mac.
+install_node() {
+  if ! command -v brew > /dev/null; then
+    echo 'The office needs Node 24.15 or newer. Install it from https://nodejs.org, then run this again.' >&2
+    return 1
+  fi
+  echo 'The office needs Node 24.15 or newer. This installs it: brew install node@24' >&2
+  if [ ! -t 0 ]; then
+    echo 'Run that, then run this again.' >&2
+    return 1
+  fi
+  local reply
+  read -r -p 'Install it now? [y/N] ' reply
+  [[ $reply == [yY]* ]] || return 1
+  brew install node@24 >&2
+}
+
+run() {
+  local node
+  node=$(find_node) || { install_node && node=$(find_node); } || exit 1
+  exec "$node" "$folder/app/$1" "${@:2}"
+}
+
+help() {
+  cat << HELP
+Your Claude Code and Codex chats as people in a 3D office.
+
+  $0 on           open the office, now and each time you log in
+  $0 off          close it, and stop starting it at login
+  $0 status       say whether it runs
+  $0 update       get the newest version
+  $0 demo         open an office with invented chats
+  $0 run          run it in this window only, until Control-C
+  $0 whiteboard   print the task that fills the whiteboard from Linear
+HELP
+}
+
+case ${1:-help} in
+  on | off | status) run login.mjs "$1" ;;
+  update)
+    git -C "$folder" pull --ff-only
+    run login.mjs restart
+    ;;
+  demo) run demo.mjs ;;
+  run) run server.mjs ;;
+  save-tickets) run save-tickets.mjs "${@:2}" ;;
+  whiteboard)
+    task=$(< "$folder/whiteboard-task.md")
+    task=${task//OFFICE_FOLDER/$folder}
+    printf '%s\n' "${task//HOME_FOLDER/$HOME}"
+    ;;
+  help) help ;;
+  *)
+    help >&2
+    exit 1
+    ;;
+esac

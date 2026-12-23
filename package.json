@@ -1,0 +1,9 @@
+{
+  "name": "agent-office",
+  "private": true,
+  "description": "A 3D office that shows your own Claude Code and Codex chats, on your own Mac",
+  "type": "module",
+  "engines": {
+    "node": ">=24.15.0"
+  }
+}

@@ -1,0 +1,80 @@
+[
+  {
+    "name": "Bugs and fixes",
+    "match": [
+      "fix",
+      "bug",
+      "debug",
+      "crash",
+      "error",
+      "broken",
+      "fail",
+      "incident",
+      "retry"
+    ]
+  },
+  {
+    "name": "Reviews and tests",
+    "match": ["review", "test", "verify", "audit", "QA"]
+  },
+  {
+    "name": "Design",
+    "match": ["design", "layout", "logo", "icon", "style", "screen", "mockup"]
+  },
+  {
+    "name": "Data and reports",
+    "match": [
+      "data",
+      "report",
+      "dashboard",
+      "analysis",
+      "analyze",
+      "metrics",
+      "chart",
+      "spreadsheet"
+    ]
+  },
+  {
+    "name": "Docs and writing",
+    "match": [
+      "docs",
+      "guide",
+      "README",
+      "write",
+      "draft",
+      "email",
+      "notes",
+      "summarize"
+    ]
+  },
+  {
+    "name": "Setup and releases",
+    "match": [
+      "setup",
+      "set up",
+      "install",
+      "deploy",
+      "release",
+      "upgrade",
+      "migrate",
+      "migration",
+      "script"
+    ]
+  },
+  {
+    "name": "Research and planning",
+    "match": ["research", "plan", "compare", "explore", "idea", "investigate"]
+  },
+  {
+    "name": "New features",
+    "match": [
+      "feature",
+      "implement",
+      "build",
+      "create",
+      "add a",
+      "add the",
+      "support for"
+    ]
+  }
+]

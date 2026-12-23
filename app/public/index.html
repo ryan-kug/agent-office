@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Agent office</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232f8086'/%3E%3Crect x='6' y='7' width='20' height='14' rx='2' fill='%23ddd6c3'/%3E%3Crect x='9' y='10' width='14' height='8' fill='%2312282b'/%3E%3Crect x='4' y='24' width='24' height='3' fill='%23e9cfa4'/%3E%3C/svg%3E"
+    />
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="/office.css" />
+    <link rel="stylesheet" href="/whiteboard.css" />
+    <script type="module" src="/office.js"></script>
+  </head>
+  <body>
+    <canvas
+      id="stage"
+      tabindex="0"
+      aria-label="3D office. Arrow keys move, Q and E turn, plus and minus zoom, 0 shows everything. The front desk lists the same people."
+    ></canvas>
+    <div id="tags" aria-hidden="true"></div>
+
+    <div id="desk-top">
+      <aside id="board" class="window" aria-labelledby="board-title">
+        <header>
+          <h2 id="board-title">Needs you</h2>
+          <button
+            type="button"
+            class="fold"
+            aria-expanded="true"
+            aria-controls="notes"
+          >
+            Hide
+          </button>
+        </header>
+        <div id="notes"></div>
+      </aside>
+
+      <aside id="front" class="window" aria-labelledby="front-title">
+        <header>
+          <h1 id="front-title">Agent office</h1>
+          <button
+            type="button"
+            class="fold"
+            aria-expanded="true"
+            aria-controls="front-body"
+          >
+            Hide
+          </button>
+        </header>
+        <div id="front-body">
+          <p id="update" hidden>
+            There is a new version. Stop the office in Terminal and start it
+            again to use it.
+          </p>
+          <div id="chips"></div>
+          <div class="finders">
+            <input
+              id="search"
+              type="search"
+              placeholder="Search tasks"
+              aria-label="Search tasks"
+            />
+            <select
+              id="days"
+              aria-label="Show employees who worked in the last"
+            >
+              <option value="1">Last day</option>
+              <option value="2">Last 2 days</option>
+              <option value="4" selected>Last 4 days</option>
+              <option value="7">Last 7 days</option>
+            </select>
+          </div>
+          <div id="roster"></div>
+          <details id="dismissed" hidden>
+            <summary></summary>
+            <div></div>
+          </details>
+        </div>
+      </aside>
+    </div>
+
+    <div id="windows"></div>
+
+    <div id="controls" role="group" aria-label="Camera">
+      <button type="button" data-camera="left">Turn left</button>
+      <button type="button" data-camera="right">Turn right</button>
+      <button type="button" data-camera="in">Zoom in</button>
+      <button type="button" data-camera="out">Zoom out</button>
+      <button type="button" data-camera="fit">Show all</button>
+      <button type="button" id="open-whiteboard">Whiteboard</button>
+      <button type="button" id="open-settings">Settings</button>
+      <button type="button" id="theme"></button>
+    </div>
+
+    <dialog id="whiteboard" class="window" aria-labelledby="whiteboard-title">
+      <header>
+        <h2 id="whiteboard-title">Whiteboard</h2>
+        <form method="dialog"><button>Close</button></form>
+      </header>
+      <div id="tickets" class="whiteboard"></div>
+    </dialog>
+
+    <dialog id="settings" class="window" aria-labelledby="settings-title">
+      <header>
+        <h2 id="settings-title">Settings</h2>
+        <form method="dialog"><button>Close</button></form>
+      </header>
+      <form id="settings-form"></form>
+    </dialog>
+
+    <p id="trouble" role="alert" hidden></p>
+    <div id="toasts" role="status"></div>
+  </body>
+</html>
