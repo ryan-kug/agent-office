@@ -36,6 +36,23 @@ with Homebrew, apart from any other Node you use.
 To look around with invented chats first, run `~/agent-office/office demo` and open
 http://localhost:5299.
 
+### As a Mac app
+
+```bash
+~/agent-office/office app
+```
+
+This builds **Agent Office** on your Mac, puts it in the Applications folder of your home
+folder and opens it. It shows the same office in a window of its own, and adds:
+
+- a badge in the Dock with the number of people who wait for you,
+- a paw in the menu bar that lists them, and opens their chat when you choose one,
+- reminders that open the chat when you click them. Choose **Allow** when macOS asks about
+  notifications.
+
+You can close the window and still see the badge and the reminders. **Quit** ends them. The
+app needs Apple's free command line tools. If you do not have them, it says how to get them.
+
 ## What it reads, and what leaves your Mac
 
 - It reads the chat files that Claude and Codex already keep on your Mac: titles,
@@ -124,6 +141,7 @@ In a person's window, **Customize** changes their name, hair, clothes and hat.
 | `~/agent-office/office off` | Closes it, and stops starting it at login |
 | `~/agent-office/office status` | Says whether it runs |
 | `~/agent-office/office update` | Gets the newest version. Your settings and names stay |
+| `~/agent-office/office app` | Builds the Mac app and opens it |
 | `~/agent-office/office demo` | Opens an office with invented chats |
 
 ## Remove it
@@ -136,7 +154,7 @@ In a person's window, **Customize** changes their name, hair, clothes and hat.
 rm -rf ~/agent-office ~/.claude/agent-office
 ```
 
-If you made the whiteboard task, delete it in the Claude app. Your chats are not touched.
+If you built the Mac app, quit it and move it to the Trash. If you made the whiteboard task, delete it in the Claude app. Your chats are not touched.
 
 ## When something is wrong
 
@@ -149,7 +167,7 @@ You can also ask Claude: "My agent office in ~/agent-office does not work. Find 
 | The office is empty, or someone is missing | Choose **Last 7 days**, and check **Show chats from** in Settings. See [Your first visit](#your-first-visit) for the chats that never show up. |
 | "Codex sessions could not be read" | Codex changed how it saves chats. Your Claude chats still work. Run `office update`, and [open an issue](https://github.com/ryan-kug/agent-office/issues) if it stays. |
 | The room is black or missing | The 3D view needs WebGL 2. Use a current Chrome, Safari or Firefox. The list on the right works without it. |
-| No Mac reminders | In System Settings, Notifications, allow **Script Editor**. macOS shows the reminders under that name. |
+| No Mac reminders | In System Settings, Notifications, allow **Agent Office** if you use the Mac app, and **Script Editor** if you do not. macOS shows the reminders under that name. |
 | `office update` stops with an error | You changed a file of the office. Ask Claude to keep your change and update. |
 | Something else | Read the log: `tail -50 ~/Library/Logs/agent-office.log` |
 

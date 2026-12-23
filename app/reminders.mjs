@@ -11,12 +11,22 @@ const script = [
 const waiting = new Map();
 let isFirstLook = true;
 
-export function notify(text, title) {
+function notify({ text, title }) {
   if (process.platform !== 'darwin') return;
   // "--" keeps a title that starts with a dash from being read as an option.
   execFile('/usr/bin/osascript', [...script, '--', text, title], (error) => {
     if (error) console.error('Could not show a notification:', error.message);
   });
+}
+
+// The Mac app shows reminders itself while it runs, because a click on those can
+// open the chat. It asks for them every few seconds.
+const forApp = [];
+let appAskedAt = 0;
+
+export function takeReminders() {
+  appAskedAt = Date.now();
+  return forApp.splice(0);
 }
 
 /**
@@ -28,7 +38,7 @@ export function remind(employees, minutes) {
   const asking = employees.filter(({ status }) => status === 'needs-you');
   const ids = new Set(asking.map(({ id }) => id));
   for (const id of waiting.keys()) if (!ids.has(id)) waiting.delete(id);
-  for (const { id, title, openedAt } of asking) {
+  for (const { id, title, link, openedAt } of asking) {
     if (!waiting.has(id)) {
       // What was already waiting when the server started is old news.
       waiting.set(id, { since: now, isSettled: isFirstLook });
@@ -39,7 +49,9 @@ export function remind(employees, minutes) {
     if (wait.isSettled || minutes === 0 || now - wait.since < minutes * minute)
       continue;
     wait.isSettled = true;
-    notify(`Has waited ${minutes} minutes for your answer.`, title);
+    const text = `Has waited ${minutes} minutes for your answer.`;
+    if (now - appAskedAt < 15_000) forApp.push({ title, text, link });
+    else notify({ text, title });
   }
   isFirstLook = false;
 }

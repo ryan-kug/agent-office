@@ -9,7 +9,7 @@ import {
 import { setDismissed, splitDismissed } from './dismissed.mjs';
 import { splitByFolder } from './folders.mjs';
 import { withPower } from './power.mjs';
-import { remind } from './reminders.mjs';
+import { remind, takeReminders } from './reminders.mjs';
 import { seatPerson, withSeated } from './seated.mjs';
 import {
   readChat,
@@ -124,15 +124,21 @@ function broadcast() {
 }
 
 setInterval(broadcast, refreshEvery);
+
+/** Who stands at the front desk, the longest wait first. */
+function waitingNow() {
+  const { employees } = readEmployees({ days: 4 });
+  const { here } = splitDismissed(
+    splitByFolder(employees, readSettings().folders).here
+  );
+  return withSeated(here)
+    .filter(({ status, isSeated }) => status === 'needs-you' && !isSeated)
+    .toSorted((a, b) => a.lastActivityAt - b.lastActivityAt);
+}
+
 setInterval(() => {
   try {
-    const { folders, remindAfter } = readSettings();
-    const chosen = splitByFolder(readEmployees({ days: 4 }).employees, folders);
-    const { here } = splitDismissed(chosen.here);
-    remind(
-      withSeated(here).filter(({ isSeated }) => !isSeated),
-      remindAfter
-    );
+    remind(waitingNow(), readSettings().remindAfter);
   } catch (error) {
     console.error('Could not look for forgotten questions:', error);
   }
@@ -249,6 +255,26 @@ async function answer(request, response) {
     });
     request.on('close', () => listeners.delete(response));
     broadcast();
+    return;
+  }
+
+  // The Mac app reads this one. Another website cannot send its header.
+  if (url.pathname === '/waiting') {
+    const waiting = waitingNow().map(({ id, title, ask, link }) => ({
+      id,
+      title,
+      ask,
+      link,
+    }));
+    const reminders = request.headers['x-agent-office-app']
+      ? takeReminders()
+      : [];
+    response
+      .writeHead(200, {
+        'content-type': 'application/json',
+        'cache-control': 'no-store',
+      })
+      .end(JSON.stringify({ waiting, reminders }));
     return;
   }
 

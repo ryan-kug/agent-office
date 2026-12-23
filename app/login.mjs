@@ -160,7 +160,14 @@ function showStatus() {
   );
 }
 
-const commands = { on: show, off: turnOff, status: showStatus, restart };
+// The Mac app uses "start", because it shows the office itself.
+const commands = {
+  on: show,
+  start: turnOn,
+  off: turnOff,
+  status: showStatus,
+  restart,
+};
 const command = commands[process.argv[2]];
 if (process.platform !== 'darwin') fail('Start at login only works on a Mac.');
 if (!command) fail('Say on, off or status.');

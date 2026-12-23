@@ -59,6 +59,7 @@ Your Claude Code and Codex chats as people in a 3D office.
   $0 off          close it, and stop starting it at login
   $0 status       say whether it runs
   $0 update       get the newest version
+  $0 app          build the Mac app and open it
   $0 demo         open an office with invented chats
   $0 run          run it in this window only, until Control-C
   $0 whiteboard   print the task that fills the whiteboard from Linear
@@ -66,10 +67,12 @@ HELP
 }
 
 case ${1:-help} in
-  on | off | status) run login.mjs "$1" ;;
+  on | off | status | start) run login.mjs "$1" ;;
+  app) run mac-app.mjs ;;
   update)
     git -C "$folder" pull --ff-only
-    run login.mjs restart
+    (run login.mjs restart)
+    run mac-app.mjs refresh
     ;;
   demo) run demo.mjs ;;
   run) run server.mjs ;;

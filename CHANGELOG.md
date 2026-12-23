@@ -7,6 +7,15 @@ The pictures show the demo office, which you can open with `~/agent-office/offic
 
 ## December 23, 2026
 
+### A Mac app
+
+`~/agent-office/office app` builds **Agent Office**, with Pico as its icon. It shows the
+office in a window of its own, and adds what a web page cannot do: a badge in the Dock with
+the number of people who wait for you, a list of them in the menu bar, and reminders that
+open the chat. It stays small, and is built on your own Mac.
+
+![The office in its own window, and the icon of the app](guide/changelog/mac-app.jpg)
+
 ### Shorter walks
 
 People and Pico now take the shortest way around the furniture. Before, every walk went
