@@ -24,6 +24,7 @@ import {
   turnY,
   turnZ,
 } from './voxels.js';
+import { findWay } from './walkways.js';
 
 const walkingSpeed = 2.6;
 const mostHelpersShown = 3;
@@ -229,8 +230,19 @@ export class Scene {
         if (oldSeat.isAtBell && seat.isAtBell && !stillness.matches)
           person.path = [[seat.x, seat.z]];
         else if (!isShift && !staysInMeeting && !stillness.matches)
-          this.walkBetween(person, oldSeat, seat);
+          this.walkTo(person, seat, plan);
         else this.sit(person);
+      }
+      // The furniture may have moved for those who are on their way.
+      for (const person of this.people.values()) {
+        if (person.newSeat || person.path.length === 0) continue;
+        const [x, z] = person.path.at(-1);
+        const isGoingHome = x === person.seat.x && z === person.seat.z;
+        person.path = findWay(
+          plan,
+          person,
+          isGoingHome ? person.seat : { x, z }
+        );
       }
       this.plan = plan;
       this.hour = hour;
@@ -304,14 +316,12 @@ export class Scene {
   }
 
   walkOut(person, plan) {
-    const wayOut = person.outing ? [[1.2, 2.7]] : person.seat.toLobby;
+    const start = this.placeOf(person);
     // The room may just have become smaller.
-    const inside = ([x, z]) => [
-      Math.min(x, plan.width - 1),
-      Math.min(z, plan.depth - 1),
-    ];
-    [person.x, person.z] = inside([person.x, person.z]);
-    person.path = [...wayOut.map(inside), plan.door];
+    person.x = Math.min(person.x, plan.width - 1);
+    person.z = Math.min(person.z, plan.depth - 1);
+    const [x, z] = plan.door;
+    person.path = findWay(plan, start, { x, z });
     this.leaving.push(person);
   }
 
@@ -334,7 +344,7 @@ export class Scene {
     } else {
       [person.x, person.z] = plan.door;
       person.yaw = 0;
-      person.path = [...seat.toLobby.toReversed(), [seat.x, seat.z]];
+      person.path = findWay(plan, person, seat);
     }
     return person;
   }
@@ -349,29 +359,21 @@ export class Scene {
     });
   }
 
-  /** Along the corridor on the left, which every way to the lobby ends with. */
-  walkBetween(person, from, to) {
-    const toCorridor = person.outing
-      ? [
-          [person.x, 2.7],
-          [1.2, 2.7],
-        ]
-      : from.toLobby.slice(0, -1);
+  /** Where a walk starts: their seat, or the floor when they are not on it. */
+  placeOf(person) {
+    const seat = person.oldSeat ?? person.seat;
+    const isSeated = person.x === seat.x && person.z === seat.z;
+    return isSeated ? seat : { x: person.x, z: person.z };
+  }
+
+  walkTo(person, seat, plan = this.plan) {
+    person.path = findWay(plan, this.placeOf(person), seat);
     person.outing = null;
-    person.path = [
-      ...toCorridor,
-      ...to.toLobby.slice(0, -1).toReversed(),
-      [to.x, to.z],
-    ];
   }
 
   recall(person) {
     if (person.outing.isReturning) return;
-    const done = person.outing.route.slice(
-      0,
-      person.outing.route.length - person.path.length
-    );
-    person.path = [...done.toReversed(), [person.seat.x, person.seat.z]];
+    person.path = findWay(this.plan, person, person.seat);
     person.outing.isReturning = true;
   }
 
@@ -381,9 +383,8 @@ export class Scene {
     ).length;
     const [x, z] = this.plan.coffee;
     const place = [x - 1.3 + (spot % 5) * 0.65, z + Math.floor(spot / 5) * 0.6];
-    const route = [...person.seat.toLobby, [place[0], 2.7], place];
-    person.outing = { route, isReturning: false, waitUntil: 0 };
-    person.path = [...route];
+    person.outing = { isReturning: false, waitUntil: 0 };
+    person.path = findWay(this.plan, person.seat, { x: place[0], z: place[1] });
   }
 
   /** Those of these moods who sit still and can go. */
@@ -414,10 +415,8 @@ export class Scene {
       return;
     }
     const [x, z] = this.plan.gong;
-    const spot = [x - 0.75, z + 0.95];
-    const route = [...person.seat.toLobby, [spot[0], 2.7], spot];
-    person.outing = { route, isReturning: false, waitUntil: 0, cheer };
-    person.path = [...route];
+    person.outing = { isReturning: false, waitUntil: 0, cheer };
+    person.path = findWay(this.plan, person.seat, { x: x - 0.75, z: z + 0.95 });
   }
 
   ring(id) {

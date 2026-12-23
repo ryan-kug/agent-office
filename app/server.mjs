@@ -45,6 +45,7 @@ const pages = new Map([
     'layout',
     'people',
     'scene',
+    'walkways',
     'looks',
     'customize',
     'dog',

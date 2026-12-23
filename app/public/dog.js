@@ -1,6 +1,7 @@
 import { bedPlace, dogId } from './layout.js';
 import { walkAlong } from './people.js';
 import { move, origin, turnX, turnY, turnZ } from './voxels.js';
+import { findWay } from './walkways.js';
 
 const speed = 2.9;
 const barkTime = 1.6;
@@ -128,10 +129,7 @@ const bed = {
   z: bedPlace[1],
   y: 0.12,
   yaw: 0.5,
-  toLobby: [
-    [bedPlace[0], 2.7],
-    [1.2, 2.7],
-  ],
+  exit: [bedPlace[0], bedPlace[1] + 0.9],
 };
 
 /** On the floor beside someone who is asleep at their own desk. */
@@ -143,7 +141,6 @@ function besideDesk(id, { desk, seat, employee }) {
     z: desk.back + 0.85,
     y: 0,
     yaw: 0.4,
-    toLobby: desk.toLobby,
   };
 }
 
@@ -152,7 +149,6 @@ function besideBell({ bellSeats, frontDesk }) {
   const [id] = bellSeats.keys();
   if (!id) return null;
   const { x, z } = frontDesk;
-  const aisle = z - 0.35;
   return {
     key: `bell ${id}`,
     x: x + 2.7,
@@ -160,27 +156,9 @@ function besideBell({ bellSeats, frontDesk }) {
     y: 0.97,
     yaw: 0.3,
     isAtBell: true,
-    // Around the people in line.
-    toLobby: [
-      [x + 2.7, z + 3.5],
-      [x + 3.45, z + 3.5],
-      [x + 3.45, aisle],
-      [1.2, aisle],
-      [1.2, 2.7],
-    ],
+    // Beside the people in line.
+    exit: [x + 3.48, z + 3.3],
   };
-}
-
-function wayBetween(from, to) {
-  if (from.isAtBell && to.isAtBell) return [[to.x, to.z]];
-  // Only the way to the bed goes through the lobby.
-  const isInOffice = from.key !== 'bed' && to.key !== 'bed';
-  const end = isInOffice ? -1 : undefined;
-  return [
-    ...from.toLobby.slice(0, end),
-    ...to.toLobby.slice(0, end).toReversed(),
-    [to.x, to.z],
-  ];
 }
 
 /** Pico, the office dog. Scene moves and draws him with the people. */
@@ -224,8 +202,10 @@ export class Dog {
     return besideDesk(id, person);
   }
 
-  goTo(spot, now, { isStill }) {
-    this.path = this.spot && !isStill ? wayBetween(this.spot, spot) : [];
+  goTo(spot, now, { plan, isStill }) {
+    const canStay = this.spot?.isAtBell && spot.isAtBell;
+    this.path =
+      this.spot && !isStill && !canStay ? findWay(plan, this.spot, spot) : [];
     this.spot = spot;
     this.restUntil = now + restTime();
   }
@@ -240,7 +220,7 @@ export class Dog {
     const same = this.spot && this.sameSpot(scene);
     if (same) this.spot = same;
     if (!same || now > this.restUntil)
-      this.goTo(this.choose(scene), now, { isStill });
+      this.goTo(this.choose(scene), now, { plan: scene.plan, isStill });
     if (this.path.length > 0) return;
     const { x, y, z, yaw, isAtBell } = this.spot;
     Object.assign(this, { x, y, z, yaw });

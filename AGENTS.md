@@ -45,5 +45,6 @@ change it.
 - `app/seated.mjs` keeps who sits down although their question is open.
 - `app/settings.mjs`, `dismissed.mjs` and `store.mjs` save the office's own files.
 - `app/version.mjs` notices new code. `login.mjs` is start at login.
-- `app/public/` is the page. `scene.js`, `layout.js` and `voxels.js` draw the room, and
+- `app/public/` is the page. `scene.js`, `layout.js` and `voxels.js` draw the room.
+  `walkways.js` finds the way around the furniture, so add new furniture there too, and
   `seasons.js` has the dates of the decorations.

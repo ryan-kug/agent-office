@@ -7,6 +7,13 @@ The pictures show the demo office, which you can open with `~/agent-office/offic
 
 ## December 23, 2026
 
+### Shorter walks
+
+People and Pico now take the shortest way around the furniture. Before, every walk went
+past the windows and the door first, even to the coffee machine next to someone's desk.
+
+![The old way to the coffee machine in grey, and the new one in gold](guide/changelog/walks.jpg)
+
 ### Let someone sit down
 
 Some questions can wait. **Sit down**, on a yellow note or in a person's window, sends them

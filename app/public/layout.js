@@ -64,7 +64,7 @@ export function planOffice(departments, meetings, waiting) {
 }
 
 const boardroomDepth = 5;
-const chairGap = 1.2;
+export const chairGap = 1.2;
 const fewestChairs = 4;
 const frontDeskWidth = 4;
 const mostAtBell = 9;
@@ -129,7 +129,6 @@ function addFrontDesk(plan, waiting) {
         x + 0.7 + (index % 3) * 1.1,
         z + 3 - Math.floor(index / 3) * 1.05,
       ];
-      const aisle = z - 0.35;
       return [
         id,
         {
@@ -140,34 +139,23 @@ function addFrontDesk(plan, waiting) {
           isAtBell: true,
           // Only the first in line shows what they ask, or the texts overlap.
           isBehind: index > 0,
-          toLobby: [
-            [spot[0], aisle],
-            [1.2, aisle],
-            [1.2, 2.7],
-          ],
         },
       ];
     })
   );
 }
 
-function meetingSeat(room, index) {
+export function meetingSeat(room, index) {
   const isFront = index % 2 === 1;
   const x = room.x + 1.75 + Math.floor(index / 2) * chairGap;
   const z = room.z + (isFront ? 3.65 : 1.35);
-  const aisle = room.z + (isFront ? 4.6 : 0.4);
   return {
     x,
     z,
     yaw: isFront ? Math.PI : 0,
     badge: [x, isFront ? 0 : 0.9, z + (isFront ? 0.55 : 0.75)],
     isMeeting: true,
-    toLobby: [
-      [x + chairGap / 2, z],
-      [x + chairGap / 2, aisle],
-      [1.2, aisle],
-      [1.2, 2.7],
-    ],
+    exit: [x + chairGap / 2, z],
   };
 }
 
@@ -226,16 +214,6 @@ function seatZone(zone, seats) {
   for (const [index, id] of zone.ids.entries()) {
     const left = zone.x + (index % zone.columns) * cell.width;
     const back = zone.z + Math.floor(index / zone.columns) * cell.depth;
-    const beside = zone.x + zone.width + 0.55;
-    // The way out: past the desk, along the aisle, then behind the zone.
-    const toLobby = [
-      [left + 2.45, back + 0.95],
-      [left + 2.45, back + 3.05],
-      [beside, back + 3.05],
-      [beside, zone.z - 0.7],
-      [1.2, zone.z - 0.7],
-      [1.2, 2.7],
-    ];
     seats.set(id, {
       x: left + 1.25,
       z: back + 0.95,
@@ -243,7 +221,8 @@ function seatZone(zone, seats) {
       badge: [left + 1.25, 0, back + 2.4],
       left,
       back,
-      toLobby,
+      // Between the desk and the wall of the next cubicle.
+      exit: [left + 2.47, back + 0.95],
     });
   }
 }
