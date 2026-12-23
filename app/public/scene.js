@@ -12,7 +12,7 @@ import {
   whiteboardId,
 } from './layout.js';
 import { lookOf } from './looks.js';
-import { addPerson, addScreen, walkAlong } from './people.js';
+import { addAura, addPerson, addScreen, walkAlong } from './people.js';
 import { seasonOf } from './seasons.js';
 import {
   Boxes,
@@ -152,6 +152,7 @@ export class Scene {
     this.nextBreak = quietTime();
     this.notes = [];
     this.moving = new Boxes();
+    this.auras = new Boxes();
     this.camera = {
       yaw: Math.PI / 4,
       pitch: 0.62,
@@ -257,7 +258,11 @@ export class Scene {
 
   dress(person, employee) {
     person.employee = employee;
-    person.look = { ...lookOf(employee.id), ...employee.look };
+    person.look = {
+      ...lookOf(employee.id),
+      ...employee.look,
+      isPowered: employee.isPowered,
+    };
   }
 
   /** Whoever is dismissed takes a box along, and brings it when they return. */
@@ -544,6 +549,7 @@ export class Scene {
   drawPeople(seconds, now) {
     const boxes = this.moving;
     boxes.clear();
+    this.auras.clear();
     const clockTime = stillness.matches ? 0.5 : now;
     for (const person of this.people.values()) {
       const pose = this.step(person, seconds, now);
@@ -559,6 +565,12 @@ export class Scene {
         turn: pose === 'working' && !seat.isMeeting ? -0.3 : 0,
         hasBox: person.hasBox,
       });
+      if (employee.isPowered && !employee.faded)
+        addAura(this.auras, move(origin, person.x, 0, person.z), {
+          time,
+          isLow: pose === 'asleep',
+          cameraYaw: this.camera.yaw,
+        });
       const isAway = ['walking', 'break', 'gong'].includes(pose);
       addScreen(boxes, monitorPlace(desk), {
         mood: isAway || seat.isMeeting ? 'asleep' : employee.mood,
@@ -696,6 +708,7 @@ export class Scene {
     if (this.waitingUpdate) this.update(...this.waitingUpdate);
     this.drawPeople(seconds, time / 1000);
     this.renderer.upload('people', this.moving);
+    this.renderer.upload('aura', this.auras);
     this.render();
     if (this.pointer && !this.drag) this.hoverAt(this.pointer);
     this.onFrame();

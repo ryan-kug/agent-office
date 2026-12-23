@@ -8,6 +8,12 @@ const reminders = [
   [60, 'After an hour'],
 ];
 
+const powers = [
+  ['top', 'Fable, or max or ultra effort'],
+  ['high', 'Extra high effort too'],
+  ['none', 'Nobody'],
+];
+
 const listOf = (field) => [
   ...new Set(
     field.value
@@ -179,6 +185,12 @@ export function fillSettings(form, settings, { known, save, onDone }) {
   );
   reminderLabel.append(reminder);
 
+  const power = make('select');
+  power.append(...powers.map(([value, text]) => new Option(text, value)));
+  power.value = settings.powerUp;
+  const powerLabel = make('label', 'switch', 'Golden hair and an aura for');
+  powerLabel.append(power);
+
   const topics = make('ol');
   const paths = [
     ...new Set([...settings.folders, ...known.map(({ path }) => path)]),
@@ -211,6 +223,7 @@ export function fillSettings(form, settings, { known, save, onDone }) {
   form.replaceChildren(
     soundLabel,
     reminderLabel,
+    powerLabel,
     ...folders.nodes,
     heading,
     make(
@@ -248,6 +261,7 @@ export function fillSettings(form, settings, { known, save, onDone }) {
     const isSaved = await save({
       isSoundOn: sound.checked,
       remindAfter: Number(reminder.value),
+      powerUp: power.value,
       folders: chosen,
       otherNames: listOf(others.field),
       topics: own,

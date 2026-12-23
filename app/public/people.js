@@ -210,20 +210,112 @@ const outfits = {
   },
 };
 
+const gold = ['#f2b01e', '#ffcf33', '#ffe466', '#fff3a6'];
+// Where each spike of the golden hair starts, points to, and its length.
+const spikes = [
+  [[0, 0.3, 0], [0, 1, -0.1], 5],
+  [[-0.17, 0.27, 0.08], [-0.45, 0.95, 0.1], 4],
+  [[0.17, 0.27, 0.08], [0.45, 0.95, 0.1], 4],
+  [[-0.2, 0.22, -0.14], [-0.75, 0.75, -0.3], 4],
+  [[0.2, 0.22, -0.14], [0.75, 0.75, -0.3], 4],
+  [[0, 0.24, -0.2], [0, 0.75, -0.75], 4],
+  [[-0.08, 0.26, 0.2], [-0.2, 0.9, 0.35], 3],
+  [[0.12, 0.26, 0.2], [0.25, 0.9, 0.35], 3],
+];
+
+/** Hair of someone on the strongest model. It stands up and shines. */
+function addGoldenHair(boxes, m, { hasHat }) {
+  const add = (at, size, shade) =>
+    boxes.add(m, at, size, gold[shade], material.glow);
+  add([0, 0.05, -0.26], [0.58, 0.38, 0.1], 0);
+  for (const side of [-1, 1])
+    add([side * 0.28, 0.1, -0.06], [0.07, 0.24, 0.32], 0);
+  if (hasHat) return;
+  add([0, 0.26, -0.02], [0.58, 0.14, 0.58], 1);
+  add([0.05, 0.17, 0.285], [0.12, 0.14, 0.05], 2);
+  add([-0.13, 0.19, 0.285], [0.1, 0.1, 0.05], 1);
+  for (const [[x, y, z], [toX, toY, toZ], length] of spikes) {
+    for (let step = 0; step < length; step += 1) {
+      const along = 0.05 + step * 0.115;
+      const width = 0.27 - step * (0.2 / (length - 1));
+      add(
+        [x + toX * along, y + toY * along, z + toZ * along],
+        [width, 0.15, width],
+        Math.min(3, step)
+      );
+    }
+  }
+}
+
+/**
+ * A flame around somebody, and sparks that rise from it. It burns low while they
+ * sleep, and on the side of the camera, where it would hide them. These boxes go in a group of their own, because they are see-through.
+ */
+export function addAura(boxes, ground, { time, isLow, cameraYaw }) {
+  const height = isLow ? 0.55 : 1;
+  const flicker = (seed, speed) =>
+    0.5 + 0.5 * Math.sin(time * speed + seed * 2.4);
+  for (const turn of [0, Math.PI / 4])
+    boxes.add(
+      turnY(ground, turn + time * 0.4),
+      [0, 0.05, 0],
+      [1.5, 0.02, 1.5],
+      '#ffd23d',
+      material.aura
+    );
+  for (let tongue = 0; tongue < 14; tongue += 1) {
+    const angle = (tongue / 14) * Math.PI * 2;
+    const around = turnY(ground, angle);
+    const isInFront = Math.cos(angle - cameraYaw) > 0.3;
+    const reached = isInFront
+      ? 0.55 + 0.3 * flicker(tongue, 8)
+      : 2.05 + 0.85 * flicker(tongue, 7 + (tongue % 3));
+    const tall = reached * height;
+    for (const [share, width, reach, color] of [
+      [0.6, 0.42, 0.74, '#ff9d0a'],
+      [0.82, 0.32, 0.67, '#ffc21a'],
+      [1, 0.18, 0.6, '#fff08a'],
+    ])
+      boxes.add(
+        around,
+        [0, (tall * share) / 2, reach],
+        [width, tall * share, 0.06],
+        color,
+        material.aura
+      );
+  }
+  for (let spark = 0; spark < 7; spark += 1) {
+    const age = (time * 0.7 + spark / 7) % 1;
+    const at = turnY(ground, spark * 2.6 + Math.floor(time * 0.7 + spark / 7));
+    const size = 0.14 * (1 - age);
+    // Boxes in one place, so that a spark is less see-through than the flame.
+    for (const scale of [1, 0.85, 0.7])
+      boxes.add(
+        at,
+        [0, 0.2 + age * 2.9 * height, 0.8 - age * 0.25],
+        [size * scale, size * scale * 1.6, size * scale],
+        '#fff7c2',
+        material.aura
+      );
+  }
+}
+
 function addHead(boxes, m, look, { eyesClosed }) {
   boxes.add(m, [0, 0, 0], [0.52, 0.5, 0.52], look.skin);
   const hasHat = look.hat !== 'none';
-  hairstyles[look.hairstyle]((at, size) => {
-    // A bun or curls on top would stick out of a hat.
-    if (!hasHat || at[1] < 0.28) boxes.add(m, at, size, look.hair);
-  });
+  if (look.isPowered) addGoldenHair(boxes, m, { hasHat });
+  else
+    hairstyles[look.hairstyle]((at, size) => {
+      // A bun or curls on top would stick out of a hat.
+      if (!hasHat || at[1] < 0.28) boxes.add(m, at, size, look.hair);
+    });
   hats[look.hat]((...box) => boxes.add(m, ...box), look.hatColor);
   for (const x of [-0.12, 0.12]) {
     boxes.add(
       m,
       [x, eyesClosed ? -0.04 : 0, 0.262],
       [0.08, eyesClosed ? 0.03 : 0.12, 0.02],
-      '#241c1a'
+      look.isPowered ? '#0e8f86' : '#241c1a'
     );
   }
   if (look.glasses) {
@@ -238,7 +330,13 @@ function addHead(boxes, m, look, { eyesClosed }) {
       );
     boxes.add(m, [0, 0.03, 0.28], [0.08, 0.04, 0.02], '#241c1a');
   }
-  if (look.beard) boxes.add(m, [0, -0.19, 0.18], [0.5, 0.18, 0.2], look.hair);
+  if (look.beard)
+    boxes.add(
+      m,
+      [0, -0.19, 0.18],
+      [0.5, 0.18, 0.2],
+      look.isPowered ? gold[0] : look.hair
+    );
   if (look.headphones) {
     if (!hasHat) boxes.add(m, [0, 0.35, 0], [0.64, 0.06, 0.12], '#23282d');
     for (const x of [-0.31, 0.31])

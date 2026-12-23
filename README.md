@@ -103,6 +103,8 @@ Open **Settings** at the bottom of the page:
 - **Agent names** gives the people at a topic names that you choose.
 - **Mac reminder** tells you when a question has waited unopened for 10 minutes, even
   with the page closed. Choose another time, or Never.
+- **Golden hair and an aura** mark the agents on Fable, or with max or ultra effort. Add
+  extra high effort, or turn it off.
 - **Sounds** turns off the bell, the gong and Pico.
 
 In a person's window, **Customize** changes their name, hair, clothes and hat.

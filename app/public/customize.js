@@ -92,7 +92,7 @@ function makeAccessory([part, text], change) {
  * where empty means the usual one.
  */
 export function customizeForm(
-  { id, name, ownName, ownLook },
+  { id, name, ownName, ownLook, isPowered },
   { preview, save, onDone }
 ) {
   const form = make('form', 'customize');
@@ -141,6 +141,13 @@ export function customizeForm(
     row('choices', styles),
     ...colors.map(({ node }) => node),
     row('extras', extras),
+    make(
+      'p',
+      'hint',
+      isPowered
+        ? 'Their golden hair comes from a very strong model or effort. Settings can turn it off.'
+        : ''
+    ),
     problem,
     row('customize-end', [
       makeButton('Surprise me', () => change(randomLook())),

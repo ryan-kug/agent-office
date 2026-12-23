@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 
 import { cleanFolder } from './folders.mjs';
+import { powerChoices } from './power.mjs';
 import { isLook } from './public/looks.js';
 import { storeFor } from './store.mjs';
 
@@ -37,6 +38,7 @@ export function readSettings() {
   return {
     isSoundOn: true,
     remindAfter: 10,
+    powerUp: 'top',
     folders: [],
     otherNames: [],
     people: {},
@@ -81,6 +83,7 @@ const topicToSave = ({ name, match, folder, names }) => ({
 export function saveSettings({
   isSoundOn,
   remindAfter,
+  powerUp,
   folders,
   otherNames,
   topics,
@@ -88,6 +91,7 @@ export function saveSettings({
   const isValid =
     typeof isSoundOn === 'boolean' &&
     reminderChoices.includes(remindAfter) &&
+    powerChoices.includes(powerUp) &&
     isList(folders, 1000) &&
     folders.every((folder) => cleanFolder(folder) !== null) &&
     isList(otherNames, 24) &&
@@ -101,6 +105,7 @@ export function saveSettings({
     ...others,
     isSoundOn,
     remindAfter,
+    powerUp,
     folders: folders.map(cleanFolder),
     otherNames,
     // Untouched topics keep following departments.json.

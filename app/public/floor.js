@@ -141,6 +141,7 @@ export function floorFor(
         line: lineOf(employee),
         look: posing.get(employee.id) ?? looks[employee.id],
         isPosing: posing.has(employee.id),
+        isPowered: employee.isPowered === true,
       }))
     ),
     meetingsOf(

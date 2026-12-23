@@ -8,6 +8,7 @@ import {
 } from './departments.mjs';
 import { setDismissed, splitDismissed } from './dismissed.mjs';
 import { splitByFolder } from './folders.mjs';
+import { withPower } from './power.mjs';
 import { remind } from './reminders.mjs';
 import {
   readChat,
@@ -89,7 +90,7 @@ function snapshot(days) {
     problems.push(`Tickets could not be read: ${error.message}`);
   }
   return JSON.stringify({
-    employees: assignDepartments(here),
+    employees: withPower(assignDepartments(here), settings.powerUp),
     elsewhere: chosen.elsewhere.length,
     departments: departmentNames(),
     dismissed: away.map(({ id, title }) => ({ id, title })),

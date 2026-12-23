@@ -77,6 +77,7 @@ const chats = [
   },
   {
     title: 'Migrate photos to the new storage',
+    model: 'claude-fable-5-2',
     status: 'working',
     minutes: 0,
     doing: 'Copy the last album',
@@ -129,7 +130,8 @@ chats.forEach((chat, index) => {
       cliSessionId: id,
       title: chat.title,
       cwd: workFolder,
-      model: 'claude-opus-5-6',
+      model: chat.model ?? 'claude-opus-5-6',
+      effort: 'high',
       createdAt: at - 90 * minute,
       lastActivityAt: at,
       lastTurnEdgeAt: at,

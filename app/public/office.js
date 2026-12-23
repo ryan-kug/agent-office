@@ -180,7 +180,12 @@ function drawFacts(employee) {
     ['Leads', team.map((member) => names[member.id]).join(', ')],
     ['Helpers', helpers.join('; ')],
     ['Folder', employee.folder],
-    ['Model', employee.model],
+    [
+      'Model',
+      [employee.model, employee.effort && `${employee.effort} effort`]
+        .filter(Boolean)
+        .join(', '),
+    ],
   ];
   return facts
     .filter(([, value]) => value)
@@ -258,6 +263,7 @@ function customize(file, id) {
       name: names[id],
       ownName: naming.people[id],
       ownLook: settings.looks[id],
+      isPowered: findEmployee(id).isPowered,
     },
     {
       preview: (look) => {

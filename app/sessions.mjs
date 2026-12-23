@@ -145,6 +145,7 @@ const readDesktopRecord = cachedByFile((file) => {
     title: record.title,
     cwd: record.cwd,
     model: record.model,
+    effort: record.effort ?? '',
     createdAt: record.createdAt,
     lastActivityAt: record.lastActivityAt,
     // The app updates the first when the chat comes on screen, and the second
@@ -437,6 +438,7 @@ function claudeEmployees(since) {
           startedBy: record.startedBy,
           job: record.scheduledJob ? `claude:${record.scheduledJob}` : null,
           model: record.model,
+          effort: record.effort,
           cwd: record.cwd,
           folder: path.basename(record.cwd),
           helpers: claudeHelpers(transcript),
@@ -455,9 +457,14 @@ function codexEmployees(since) {
   /** @type {any[]} */
   let threads;
   try {
+    // Older versions of Codex do not save the effort.
+    const hasEffort = database
+      .prepare('SELECT name FROM pragma_table_info(?)')
+      .all('threads')
+      .some(({ name }) => name === 'reasoning_effort');
     threads = database
       .prepare(
-        `SELECT id, rollout_path, title, name, preview, cwd, model, source, thread_source, agent_nickname, agent_path,
+        `SELECT id, rollout_path, title, name, preview, cwd, model, ${hasEffort ? 'reasoning_effort' : "''"} AS effort, source, thread_source, agent_nickname, agent_path,
                 created_at * 1000 AS createdAt, updated_at * 1000 AS updatedAt
          FROM threads WHERE archived = 0 AND updated_at >= ?`
       )
@@ -516,6 +523,7 @@ function codexEmployees(since) {
         startedBy: null,
         job: thread.thread_source === 'automation' ? `codex:${title}` : null,
         model: thread.model,
+        effort: thread.effort ?? '',
         cwd: thread.cwd,
         folder: path.basename(thread.cwd),
         helpers: helpers.get(thread.id) ?? [],

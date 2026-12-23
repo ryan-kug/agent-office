@@ -38,7 +38,15 @@ export function turnZ(m, angle) {
   return multiply(m, [c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0]);
 }
 
-export const material = { plain: 0, glow: 1, tiles: 2, carpet: 3, wood: 4 };
+// An aura is see-through, so it belongs in the group of that name.
+export const material = {
+  plain: 0,
+  glow: 1,
+  tiles: 2,
+  carpet: 3,
+  wood: 4,
+  aura: 5,
+};
 
 const colors = new Map();
 function rgb(hex) {
@@ -155,7 +163,7 @@ void main() {
   } else if (finish == 4) {
     color *= .93 + .1 * noise(vec2(world.x * 2., world.z * 14.));
   }
-  if (finish != 1) {
+  if (finish != 1 && finish != 5) {
     vec3 spot = sunSpot.xyz * .5 + .5;
     float open = texture(shadows, vec3(spot.xy, spot.z - .0006));
     float lit = max(dot(normalize(facing), sun), 0.) * open;
@@ -163,7 +171,7 @@ void main() {
   }
   float grey = dot(color, vec3(.3, .55, .15));
   color = mix(color, vec3(grey) * .75 + .06, mark.y * .8);
-  shade = vec4(color, 1.);
+  shade = vec4(color, finish == 5 ? .3 : 1.);
   surface = vec4(facing * .5 + .5, mark.x / 255.);
 }`;
 
@@ -414,6 +422,16 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.shadowMap);
     this.drawGroups(groups);
+
+    // Auras mix with the colors behind them, and get no outline or shadow.
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.NONE]);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    this.drawGroups(['aura']);
+    gl.depthMask(true);
+    gl.disable(gl.BLEND);
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.disable(gl.DEPTH_TEST);

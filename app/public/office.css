@@ -690,6 +690,10 @@ select {
   min-height: 17px;
   accent-color: var(--accent);
 }
+.customize .hint {
+  font-size: 13px;
+  color: var(--soft);
+}
 .customize .problem {
   color: var(--alert);
 }
