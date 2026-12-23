@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 
+import { cleanFolder } from './folders.mjs';
 import { isLook } from './public/looks.js';
 import { storeFor } from './store.mjs';
 
@@ -17,7 +18,7 @@ let lastDefaultTopics = [];
 function defaultTopics() {
   try {
     lastDefaultTopics = JSON.parse(readFileSync(defaultTopicsFile, 'utf8')).map(
-      (topic) => ({ names: [], ...topic })
+      (topic) => ({ names: [], folder: '', ...topic })
     );
   } catch (error) {
     console.error('Could not read departments.json:', error.message);
@@ -26,8 +27,9 @@ function defaultTopics() {
 }
 
 /**
- * topics are { name, match, names }: the people whose title has a phrase of
- * match sit there, and take the names in order. otherNames are for everyone
+ * folders has the only folders to show chats from, or nothing for all of them.
+ * topics are { name, match, folder, names }: the people whose title has a phrase
+ * of match, or who work in folder, sit there and take the names in order. otherNames are for everyone
  * else. people maps an id to a name of its own, and looks to the parts of a look
  * that differ from the usual one.
  */
@@ -35,6 +37,7 @@ export function readSettings() {
   return {
     isSoundOn: true,
     remindAfter: 10,
+    folders: [],
     otherNames: [],
     people: {},
     looks: {},
@@ -58,31 +61,47 @@ function areTopics(topics) {
     new Set([...names, everythingElse.toLowerCase()]).size ===
       topics.length + 1 &&
     topics.every(
-      ({ name, match, names: people }) =>
-        isText(name, 40) && isList(match, 60) && isList(people, 24)
+      ({ name, match, names: people, folder }) =>
+        isText(name, 40) &&
+        isList(match, 60) &&
+        isList(people, 24) &&
+        (folder === '' || cleanFolder(folder) !== null)
     )
   );
 }
 
+const topicToSave = ({ name, match, folder, names }) => ({
+  name,
+  match,
+  folder: folder && cleanFolder(folder),
+  names,
+});
+
 /** Saves what the settings window sends. False when something is not valid. */
-export function saveSettings({ isSoundOn, remindAfter, otherNames, topics }) {
+export function saveSettings({
+  isSoundOn,
+  remindAfter,
+  folders,
+  otherNames,
+  topics,
+}) {
   const isValid =
     typeof isSoundOn === 'boolean' &&
     reminderChoices.includes(remindAfter) &&
+    isList(folders, 1000) &&
+    folders.every((folder) => cleanFolder(folder) !== null) &&
     isList(otherNames, 24) &&
     areTopics(topics);
   if (!isValid) return false;
-  const own = topics.map(({ name, match, names }) => ({ name, match, names }));
+  const own = topics.map(topicToSave);
   const { topics: _, ...others } = store.read();
   const isChanged =
-    JSON.stringify(own) !==
-    JSON.stringify(
-      defaultTopics().map(({ name, match, names }) => ({ name, match, names }))
-    );
+    JSON.stringify(own) !== JSON.stringify(defaultTopics().map(topicToSave));
   store.write({
     ...others,
     isSoundOn,
     remindAfter,
+    folders: folders.map(cleanFolder),
     otherNames,
     // Untouched topics keep following departments.json.
     ...(isChanged && { topics: own }),

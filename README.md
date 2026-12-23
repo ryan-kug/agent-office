@@ -94,9 +94,12 @@ The tickets show up within seconds. The task runs only while the Claude app is o
 
 Open **Settings** at the bottom of the page:
 
-- **Topics** decide who sits together. A chat goes to the first topic with a word from
-  its title. A good start is one topic for each of your projects, moved to the top with
-  **Up**.
+- **Show chats from** picks the folders whose chats come to the office. It starts with all
+  of them. A folder includes everything below it and its git worktrees. Missing one? Type
+  it under **Another folder**.
+- **Topics** decide who sits together. A chat goes to the first topic that has a word from
+  its title, or its folder. A good start is one topic for each of your projects, each
+  with its folder, moved to the top with **Up**.
 - **Agent names** gives the people at a topic names that you choose.
 - **Mac reminder** tells you when a question has waited unopened for 10 minutes, even
   with the page closed. Choose another time, or Never.
@@ -137,7 +140,7 @@ You can also ask Claude: "My agent office in ~/agent-office does not work. Find 
 |---|---|
 | GitHub says `Repository not found` or asks for a password | You are not signed in to GitHub in Terminal, or your account was not invited to this repository. Run `gh auth login`, or ask Claude to sign you in. |
 | `Something else already answers` | Choose another port: `PORT=5200 ~/agent-office/office on`. It is remembered. |
-| The office is empty | Choose **Last 7 days**. See [Your first visit](#your-first-visit) for the chats that never show up. |
+| The office is empty, or someone is missing | Choose **Last 7 days**, and check **Show chats from** in Settings. See [Your first visit](#your-first-visit) for the chats that never show up. |
 | "Codex sessions could not be read" | Codex changed how it saves chats. Your Claude chats still work. Run `office update`, and [open an issue](https://github.com/ryan-kug/agent-office/issues) if it stays. |
 | The room is black or missing | The 3D view needs WebGL 2. Use a current Chrome, Safari or Firefox. The list on the right works without it. |
 | No Mac reminders | In System Settings, Notifications, allow **Script Editor**. macOS shows the reminders under that name. |

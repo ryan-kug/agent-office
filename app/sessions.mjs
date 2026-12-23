@@ -11,6 +11,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
+import { countProjects } from './folders.mjs';
 import { summarize } from './summary.mjs';
 
 const home = homedir();
@@ -436,6 +437,7 @@ function claudeEmployees(since) {
           startedBy: record.startedBy,
           job: record.scheduledJob ? `claude:${record.scheduledJob}` : null,
           model: record.model,
+          cwd: record.cwd,
           folder: path.basename(record.cwd),
           helpers: claudeHelpers(transcript),
           transcript,
@@ -514,6 +516,7 @@ function codexEmployees(since) {
         startedBy: null,
         job: thread.thread_source === 'automation' ? `codex:${title}` : null,
         model: thread.model,
+        cwd: thread.cwd,
         folder: path.basename(thread.cwd),
         helpers: helpers.get(thread.id) ?? [],
         transcript: thread.rollout_path,
@@ -576,4 +579,31 @@ export function readSummaries(id) {
 export function readChat(id) {
   const entries = entriesOf(id);
   return entries && chatOf(entries);
+}
+
+/** The folders of all chats from the last 30 days, for the settings window. */
+export function readFolders() {
+  const since = Date.now() - 30 * 24 * 60 * minute;
+  const folders = globSync(path.join(desktopSessions, '*/*/local_*.json'))
+    .map(readDesktopRecord)
+    .filter((record) => record?.cwd && record.lastActivityAt >= since)
+    .map(({ cwd }) => cwd);
+  const file = codexDatabase();
+  if (file) {
+    const database = new DatabaseSync(file, { readOnly: true });
+    try {
+      for (const { cwd } of database
+        .prepare(
+          `SELECT cwd FROM threads
+           WHERE thread_source IS NOT 'subagent' AND updated_at >= ?`
+        )
+        .all(Math.floor(since / 1000)))
+        if (cwd) folders.push(String(cwd));
+    } catch (error) {
+      console.error('Could not read the folders of Codex:', error.message);
+    } finally {
+      database.close();
+    }
+  }
+  return countProjects(folders);
 }

@@ -7,8 +7,14 @@ import {
   forgetPlaces,
 } from './departments.mjs';
 import { setDismissed, splitDismissed } from './dismissed.mjs';
+import { splitByFolder } from './folders.mjs';
 import { remind } from './reminders.mjs';
-import { readChat, readEmployees, readSummaries } from './sessions.mjs';
+import {
+  readChat,
+  readEmployees,
+  readFolders,
+  readSummaries,
+} from './sessions.mjs';
 import {
   namingOf,
   readSettings,
@@ -73,8 +79,9 @@ const listeners = new Map();
 
 function snapshot(days) {
   const { employees, problems } = readEmployees({ days });
-  const { here, away } = splitDismissed(withTickets(employees));
   const settings = readSettings();
+  const chosen = splitByFolder(employees, settings.folders);
+  const { here, away } = splitDismissed(withTickets(chosen.here));
   let board = null;
   try {
     board = readBoard();
@@ -83,6 +90,7 @@ function snapshot(days) {
   }
   return JSON.stringify({
     employees: assignDepartments(here),
+    elsewhere: chosen.elsewhere.length,
     departments: departmentNames(),
     dismissed: away.map(({ id, title }) => ({ id, title })),
     board,
@@ -115,8 +123,9 @@ function broadcast() {
 setInterval(broadcast, refreshEvery);
 setInterval(() => {
   try {
-    const { here } = splitDismissed(readEmployees({ days: 4 }).employees);
-    remind(here, readSettings().remindAfter);
+    const { folders, remindAfter } = readSettings();
+    const chosen = splitByFolder(readEmployees({ days: 4 }).employees, folders);
+    remind(splitDismissed(chosen.here).here, remindAfter);
   } catch (error) {
     console.error('Could not look for forgotten questions:', error);
   }
@@ -126,7 +135,13 @@ setInterval(() => {
 }, 25_000);
 
 const topicRules = () =>
-  JSON.stringify(readSettings().topics.map(({ name, match }) => [name, match]));
+  JSON.stringify(
+    readSettings().topics.map(({ name, match, folder }) => [
+      name,
+      match,
+      folder ?? '',
+    ])
+  );
 
 /** What the office page can change. Each returns false for a bad request. */
 const changes = {
@@ -179,8 +194,12 @@ async function answerChange(request, response, change) {
   broadcast();
 }
 
-/** What the window of one person shows. */
-const readers = { '/summaries': readSummaries, '/chat': readChat };
+/** What the window of one person shows, and the folders for the settings. */
+const readers = {
+  '/summaries': readSummaries,
+  '/chat': readChat,
+  '/folders': readFolders,
+};
 
 async function answer(request, response) {
   // Session titles are private. Refusing other host names stops a website from

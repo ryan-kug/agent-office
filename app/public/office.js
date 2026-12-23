@@ -25,6 +25,8 @@ const element = (id) => document.getElementById(id);
 
 let employees = [];
 let dismissed = [];
+// How many people are left out because of the folder of their chat.
+let elsewhere = 0;
 let departmentNames = [];
 let board = null;
 let settings = null;
@@ -443,6 +445,10 @@ function drawFront(departments) {
       )
     );
   }
+  if (elsewhere > 0) {
+    const chats = elsewhere === 1 ? '1 chat' : `${elsewhere} chats`;
+    rows.push(make('p', 'elsewhere', `${chats} from other folders hidden.`));
+  }
   const focusedId = element('roster').contains(document.activeElement)
     ? document.activeElement.dataset.id
     : null;
@@ -600,6 +606,7 @@ function receive(snapshot) {
   element('update').hidden = !snapshot.hasUpdate;
   employees = snapshot.employees;
   dismissed = snapshot.dismissed;
+  elsewhere = snapshot.elsewhere;
   departmentNames = snapshot.departments;
   board = snapshot.board;
   settings = snapshot.settings;
@@ -740,9 +747,21 @@ element('whiteboard').addEventListener('click', (event) => {
   // A click beside the board lands on the dialog itself.
   if (event.target === element('whiteboard')) element('whiteboard').close();
 });
-element('open-settings').addEventListener('click', () => {
-  if (!settings) return;
+/** The folders that chats came from lately, as [{ path, chats }]. */
+async function readFolders() {
+  try {
+    const response = await fetch('/folders');
+    return response.ok ? await response.json() : [];
+  } catch {
+    return [];
+  }
+}
+
+element('open-settings').addEventListener('click', async () => {
+  const known = await readFolders();
+  if (!settings || element('settings').open) return;
   fillSettings(element('settings-form'), settings, {
+    known,
     save: (values) => send('/settings', values),
     onDone: () => element('settings').close(),
   });

@@ -33,6 +33,7 @@ change it.
 - `office` finds Node and starts everything else.
 - `app/server.mjs` answers the page and sends it a new snapshot every 2 seconds.
 - `app/sessions.mjs` reads the chats of Claude and Codex, and `summary.mjs` shortens them.
+- `app/folders.mjs` finds the project a chat belongs to and leaves out other folders.
 - `app/departments.json` has the topics people start with. Settings replaces them once
   someone changes a topic. `departments.mjs` keeps each person at their first topic.
 - `app/tickets.mjs` and `save-tickets.mjs` hold the whiteboard. `whiteboard-task.md` is the

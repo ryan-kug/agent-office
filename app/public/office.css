@@ -486,9 +486,42 @@ select {
   padding: 0;
   list-style: none;
 }
+#settings ul.folders {
+  display: grid;
+  gap: 4px;
+  max-height: 190px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#settings .folders span {
+  overflow-wrap: anywhere;
+}
+#settings .folders small {
+  color: var(--soft);
+}
+#settings .another {
+  display: flex;
+  gap: 8px;
+  align-items: end;
+  margin-top: 8px;
+}
+#settings .another label {
+  display: grid;
+  flex: 0 1 420px;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--soft);
+}
+#roster .elsewhere {
+  margin-top: 10px;
+  font-size: 13px;
+  color: var(--soft);
+}
 #settings .topic {
   display: grid;
-  grid-template-columns: 1fr 1.6fr 1.6fr auto;
+  grid-template-columns: 1fr 1.3fr 1.1fr 1.1fr auto;
   gap: 8px;
   align-items: end;
 }
@@ -499,6 +532,7 @@ select {
   font-size: 13px;
   color: var(--soft);
 }
+#settings .topic select,
 #settings .topic input,
 #settings-form > label:not(.switch) input {
   width: 100%;
