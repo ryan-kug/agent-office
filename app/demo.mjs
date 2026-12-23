@@ -17,6 +17,8 @@ const now = Date.now();
 const ago = (minutes) => now - minutes * minute;
 const home = mkdtempSync(path.join(tmpdir(), 'agent-office-demo-'));
 const workFolder = '/Users/demo/Dev/trail-app';
+const websiteFolder = '/Users/demo/Dev/website';
+const dataFolder = '/Users/demo/Dev/trail-data';
 
 function save(file, text) {
   const full = path.join(home, file);
@@ -49,6 +51,7 @@ const chats = [
   },
   {
     title: 'Draft the email for spring hikes',
+    folder: websiteFolder,
     status: 'needs-you',
     minutes: 14,
     ask: 'Can I use this version of the email?',
@@ -56,6 +59,7 @@ const chats = [
   },
   {
     title: 'Weekly report on trail visits',
+    folder: dataFolder,
     status: 'done',
     minutes: 12,
     isUnread: true,
@@ -64,6 +68,7 @@ const chats = [
   },
   {
     title: 'Compare three map services',
+    folder: dataFolder,
     status: 'done',
     minutes: 35,
     isUnread: true,
@@ -77,6 +82,7 @@ const chats = [
   },
   {
     title: 'Migrate photos to the new storage',
+    folder: dataFolder,
     model: 'claude-fable-5-2',
     status: 'working',
     minutes: 0,
@@ -91,6 +97,7 @@ const chats = [
   },
   {
     title: 'Review the sign-up page',
+    folder: websiteFolder,
     status: 'done',
     minutes: 130,
     said: 'I found two small problems and no large ones. Both are in the notes, with a picture of each.',
@@ -103,6 +110,7 @@ const chats = [
   },
   {
     title: 'Write the guide for new hikers',
+    folder: websiteFolder,
     status: 'done',
     minutes: 600,
     said: 'The guide covers the first three hikes. It has a packing list at the end.',
@@ -121,6 +129,7 @@ const codexChats = [
 ];
 
 chats.forEach((chat, index) => {
+  const { folder = workFolder } = chat;
   const id = `demo-${index + 1}`;
   const at = chat.status === 'working' ? now : ago(chat.minutes);
   save(
@@ -129,7 +138,7 @@ chats.forEach((chat, index) => {
       sessionId: `local_${id}`,
       cliSessionId: id,
       title: chat.title,
-      cwd: workFolder,
+      cwd: folder,
       model: chat.model ?? 'claude-opus-5-6',
       effort: 'high',
       createdAt: at - 90 * minute,
@@ -165,7 +174,7 @@ chats.forEach((chat, index) => {
     },
   ];
   save(
-    `.claude/projects/${workFolder.replace(/[^a-zA-Z0-9]/g, '-')}/${id}.jsonl`,
+    `.claude/projects/${folder.replace(/[^a-zA-Z0-9]/g, '-')}/${id}.jsonl`,
     rows.map((row) => JSON.stringify(row)).join('\n')
   );
   // The office asks macOS whether this process runs, so it has to be a real one.

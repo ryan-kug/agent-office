@@ -6,6 +6,8 @@ needs an answer from you.
 
 ![The office with invented chats](guide/office.jpg)
 
+[See what's new](CHANGELOG.md), with pictures.
+
 ## Set it up
 
 **With Claude:** start a chat in the Code tab of the Claude app and send this:

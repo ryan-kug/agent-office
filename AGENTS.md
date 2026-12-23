@@ -25,6 +25,8 @@ change it.
   `~/.claude/agent-office/`.
 - The page works only on this Mac. Keep the checks of the host and the origin in
   `app/server.mjs`.
+- Add each change that people notice to `CHANGELOG.md`, newest first, in plain words. New
+  features get a picture from `./office demo`, saved in `guide/changelog/`.
 - What is on `main` reaches people with `office update`. The running office notices new
   code, tries it with `server.mjs --check`, and restarts.
 
