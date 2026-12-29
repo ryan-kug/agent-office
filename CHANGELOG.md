@@ -5,6 +5,18 @@ settings, names and looks stay.
 
 The pictures show the demo office, which you can open with `~/agent-office/office demo`.
 
+## December 29, 2026
+
+### A simple view
+
+**Simple view**, at the bottom of the page, shows your chats as a plain list under their
+topics, without the room or anyone's name. In each topic, the chats that need you come
+first, then those that are running, unread and finished. Choose a chat to see its last
+summaries, or **Open** to go straight to it. **Office view** brings the room back, and your
+browser remembers which one you chose.
+
+![The simple view, with the chats of each topic in a list](guide/changelog/simple-view.jpg)
+
 ## December 23, 2026
 
 ### A Mac app

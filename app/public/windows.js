@@ -56,8 +56,11 @@ function makeDraggable(node, handle) {
   }
 }
 
-/** Opens a window that can be dragged by its title bar, starting below a panel. */
-export function openWindow({ label, below, onClose }) {
+/**
+ * Opens a window that can be dragged by its title bar, starting below a panel.
+ * isOnRight says, each time the window is placed, which side it belongs on.
+ */
+export function openWindow({ label, below, onClose, isOnRight = () => false }) {
   const node = make('section', 'window agent');
   node.setAttribute('role', 'dialog');
   node.setAttribute('aria-label', label);
@@ -78,14 +81,22 @@ export function openWindow({ label, below, onClose }) {
   document.getElementById('windows').append(node);
   const cascade = (opened % 5) * 30;
   opened += 1;
-  const isNarrow = innerWidth < 760;
-  const lowest = innerHeight - tallest() - 58;
-  const top = isNarrow
-    ? lowest
-    : Math.min(lowest, below.getBoundingClientRect().bottom + 12);
-  place(node, isNarrow ? 8 : 12 + cascade, top + (isNarrow ? 0 : cascade));
+  const settle = () => {
+    const isNarrow = innerWidth < 760;
+    const lowest = innerHeight - tallest() - 58;
+    if (isNarrow) {
+      place(node, 8, lowest);
+      return;
+    }
+    const top = Math.min(lowest, below.getBoundingClientRect().bottom + 12);
+    const left = isOnRight()
+      ? innerWidth - node.offsetWidth - 12 - cascade
+      : 12 + cascade;
+    place(node, left, top + cascade);
+  };
+  settle();
   makeDraggable(node, bar);
   raise(node);
   node.focus({ preventScroll: true });
-  return { node, heading, close, raise: () => raise(node) };
+  return { node, heading, close, settle, raise: () => raise(node) };
 }

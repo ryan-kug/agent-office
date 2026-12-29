@@ -84,6 +84,8 @@ not.
   save this, so its people never have one.
 - **Drag** to move, **scroll** to zoom, and **right-drag** to turn. **Show all** brings
   back the whole room.
+- **Simple view**, at the bottom, shows the same chats as a plain list under their topics.
+  **Office view** brings the room back.
 - Your browser plays sound only after you have clicked on the page once.
 
 ![A person's window](guide/person.jpg)
@@ -166,7 +168,7 @@ You can also ask Claude: "My agent office in ~/agent-office does not work. Find 
 | `Something else already answers` | Choose another port: `PORT=5200 ~/agent-office/office on`. It is remembered. |
 | The office is empty, or someone is missing | Choose **Last 7 days**, and check **Show chats from** in Settings. See [Your first visit](#your-first-visit) for the chats that never show up. |
 | "Codex sessions could not be read" | Codex changed how it saves chats. Your Claude chats still work. Run `office update`, and [open an issue](https://github.com/ryan-kug/agent-office/issues) if it stays. |
-| The room is black or missing | The 3D view needs WebGL 2. Use a current Chrome, Safari or Firefox. The list on the right works without it. |
+| The room is black or missing | The 3D view needs WebGL 2. Use a current Chrome, Safari or Firefox. The list on the right and **Simple view** work without it. |
 | No Mac reminders | In System Settings, Notifications, allow **Agent Office** if you use the Mac app, and **Script Editor** if you do not. macOS shows the reminders under that name. |
 | `office update` stops with an error | You changed a file of the office. Ask Claude to keep your change and update. |
 | Something else | Read the log: `tail -50 ~/Library/Logs/agent-office.log` |

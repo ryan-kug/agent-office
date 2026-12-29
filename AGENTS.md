@@ -47,6 +47,8 @@ change it.
 - `app/mac/main.swift` is the whole Mac app, and `mac-app.mjs` builds it. It shows the page,
   and asks `/waiting` for the badge, the menu and the reminders.
 - `app/version.mjs` notices new code. `login.mjs` is start at login.
-- `app/public/` is the page. `scene.js`, `layout.js` and `voxels.js` draw the room.
+- `app/public/` is the page. `office.js` runs it and holds the simple view, a list without
+  the room. Nobody has a name there, so new texts need a wording for each view.
+  `scene.js`, `layout.js` and `voxels.js` draw the room.
   `walkways.js` finds the way around the furniture, so add new furniture there too, and
   `seasons.js` has the dates of the decorations.

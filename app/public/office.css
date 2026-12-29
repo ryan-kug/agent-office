@@ -548,7 +548,8 @@ select {
   font-size: 13px;
   color: var(--soft);
 }
-#roster .elsewhere {
+#roster .remark + .remark,
+#roster button + .remark {
   margin-top: 10px;
   font-size: 13px;
   color: var(--soft);
@@ -901,6 +902,255 @@ select {
   }
   #settings .topic {
     grid-template-columns: 1fr;
+  }
+}
+/* The simple view: no room, and the list of chats as the whole page. */
+:root:not([data-view='simple']) #list {
+  display: none;
+}
+:root[data-view='simple'] {
+  /* The list, its header and the buttons all line up with these edges. */
+  --before: max(20px, (100vw - 900px) / 2);
+  --after: var(--before);
+
+  :is(#stage, #tags, #board, #roster, #front .fold, [data-camera]) {
+    display: none;
+  }
+  body {
+    background: var(--pane);
+    font-family: system-ui, sans-serif;
+  }
+
+  #desk-top {
+    inset: 0;
+    display: block;
+  }
+  #front {
+    width: auto;
+    height: 100%;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  #front > header {
+    padding: 20px var(--after) 0 var(--before);
+    background: none;
+    border-radius: 0;
+  }
+  #front h1 {
+    font-size: 20px;
+    line-height: 34px;
+  }
+  #front-body {
+    flex: 1;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: 1fr auto;
+    gap: 14px 12px;
+    min-height: 0;
+    padding: 14px 0 0;
+  }
+  #front-body:has(#update:not([hidden])) {
+    grid-template-rows: auto auto 1fr auto;
+  }
+  #update {
+    grid-column: 1 / -1;
+    margin: 0 var(--after) 0 var(--before);
+  }
+  #chips {
+    display: flex;
+    flex-wrap: wrap;
+    padding-left: var(--before);
+  }
+  #chips button {
+    padding: 6px 12px;
+  }
+  .finders {
+    padding-right: var(--after);
+  }
+  #dismissed {
+    grid-column: 1 / -1;
+    padding: 10px var(--after) 10px var(--before);
+  }
+
+  #controls {
+    top: 20px;
+    right: var(--after);
+    bottom: auto;
+    left: auto;
+    /* Over the page, but under the windows of chats. */
+    z-index: 3;
+  }
+  #windows {
+    position: relative;
+    z-index: 4;
+  }
+}
+
+#list {
+  grid-column: 1 / -1;
+  overflow: hidden auto;
+  padding: 0 0 24px var(--before);
+
+  /* Lines up with the header, however wide the scrollbar is. */
+  > * {
+    width: calc(100vw - var(--before) - var(--after));
+  }
+
+  h2 {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 10px 0 6px;
+    font-size: 14px;
+    background: var(--pane);
+  }
+  h2 small {
+    margin-inline-start: 8px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--soft);
+  }
+  ul {
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    align-items: center;
+    border-top: 1px solid var(--edge);
+  }
+  .about {
+    display: grid;
+    grid-template-columns: 9px 1fr auto;
+    gap: 0 12px;
+    align-items: baseline;
+    min-height: 44px;
+    padding: 8px 10px;
+    text-align: start;
+    background: none;
+    border: 0;
+  }
+  .about:hover {
+    background: var(--button);
+  }
+  b,
+  .line {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Whatever is finished and read steps back. */
+  b {
+    font-weight: 400;
+    color: var(--soft);
+  }
+  li:is([data-status='working'], [data-status='needs-you'], .is-unread) b {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .line {
+    grid-column: 2 / -1;
+    font-size: 13px;
+    color: var(--soft);
+  }
+  .state {
+    font-size: 13px;
+    color: var(--soft);
+  }
+  [data-status='working'] .state {
+    color: var(--busy);
+  }
+  [data-status='needs-you']:not(.is-later) :is(.state, .line) {
+    color: var(--alert);
+  }
+  .is-unread .dot {
+    background: var(--unread);
+  }
+  a {
+    display: grid;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    font-size: 13px;
+    text-decoration: none;
+    color: inherit;
+  }
+  [data-status='needs-you']:not(.is-later) a {
+    background: var(--accent);
+    border-color: transparent;
+    color: var(--accent-ink);
+    font-weight: 700;
+  }
+  .remark {
+    padding: 14px 0;
+    color: var(--soft);
+  }
+}
+
+/* An open window goes beside the list, not over it. */
+@media (min-width: 1100px) {
+  :root[data-view='simple']:has(.agent) {
+    --before: 20px;
+    --after: 462px;
+  }
+}
+@media (max-width: 760px) {
+  :root[data-view='simple'] {
+    --before: 12px;
+
+    #front {
+      width: auto;
+      max-height: none;
+      padding-bottom: 51px;
+    }
+    #front > header {
+      padding-top: 10px;
+    }
+    #front-body {
+      grid-template-rows: auto auto 1fr auto;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      padding-top: 6px;
+    }
+    #front-body:has(#update:not([hidden])) {
+      grid-template-rows: auto auto auto 1fr auto;
+    }
+    #chips {
+      padding-right: var(--after);
+    }
+    #chips button {
+      flex: 1 0 auto;
+    }
+    .finders {
+      padding-left: var(--before);
+    }
+    #controls {
+      inset: auto 0 0;
+      padding: 8px;
+      background: var(--bar);
+      border-top: 1px solid var(--edge);
+    }
+    #controls button {
+      flex: 1 0 auto;
+      padding: 0 6px;
+      font-size: 13px;
+    }
+  }
+  /* The state moves below the title, which needs the width. */
+  #list .about {
+    grid-template-columns: 9px 1fr;
+  }
+  #list b {
+    white-space: normal;
+  }
+  #list .state {
+    grid-row: 3;
+    grid-column: 2;
   }
 }
 @media (prefers-reduced-motion: reduce) {

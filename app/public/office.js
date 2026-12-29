@@ -20,6 +20,7 @@ const filters = [
 const seatStore = 'agent-office:places';
 const daysStore = 'agent-office:days';
 const cheeredStore = 'agent-office:cheered';
+const viewStore = 'agent-office:view';
 
 const element = (id) => document.getElementById(id);
 
@@ -51,6 +52,11 @@ const departmentOf = (employee) => {
 };
 const findEmployee = (id) => employees.find((employee) => employee.id === id);
 
+/** The simple view lists chats. It has no room, and nobody in it has a name. */
+const isSimple = () => document.documentElement.dataset.view === 'simple';
+const callOf = (employee) =>
+  isSimple() ? employee.title : `${names[employee.id]}: ${employee.title}`;
+
 const clockTime = (time) =>
   new Date(time).toLocaleString('en-US', {
     weekday: 'short',
@@ -69,7 +75,8 @@ const isIn = (employee, key) =>
 
 function matches(employee) {
   const query = element('search').value.trim().toLowerCase();
-  const text = `${employee.title} ${names[employee.id]} ${departmentOf(employee)} ${employee.kind} ${currentLine(employee)}`;
+  const name = isSimple() ? '' : names[employee.id];
+  const text = `${employee.title} ${name} ${departmentOf(employee)} ${employee.kind} ${currentLine(employee)}`;
   return isIn(employee, filter) && text.toLowerCase().includes(query);
 }
 
@@ -108,7 +115,8 @@ function drawChat({ said }, employee, entries) {
     if (who === 'step') {
       line.textContent = `> ${text}${times ? ` (${times} times)` : ''}`;
     } else {
-      const speaker = who === 'you' ? 'You' : names[employee.id];
+      const agent = isSimple() ? employee.kind : names[employee.id];
+      const speaker = who === 'you' ? 'You' : agent;
       line.append(make('b', '', `${speaker}  `), text);
     }
     chat.append(line);
@@ -154,9 +162,8 @@ function drawFacts(employee) {
   const helpers = employee.helpers.map((helper) =>
     helper.active ? `${helper.task} (now)` : helper.task
   );
-  const meeting = meetingsOf(employees, board).find(({ ids }) =>
-    ids.includes(employee.id)
-  );
+  const meetings = isSimple() ? [] : meetingsOf(employees, board);
+  const meeting = meetings.find(({ ids }) => ids.includes(employee.id));
   const others = meeting?.ids.filter((id) => id !== employee.id) ?? [];
   const facts = [
     ['Started', clockTime(employee.createdAt)],
@@ -167,7 +174,7 @@ function drawFacts(employee) {
         : clockTime(employee.lastActivityAt),
     ],
     [
-      'Shifts',
+      isSimple() ? 'Runs' : 'Shifts',
       employee.scheduled ? `${employee.shifts} scheduled in this period` : '',
     ],
     [
@@ -176,8 +183,11 @@ function drawFacts(employee) {
         ? `${meeting.name}, with ${others.map((id) => names[id]).join(', ')}`
         : '',
     ],
-    ['Assigned by', lead ? `${names[lead.id]}, ${lead.title}` : ''],
-    ['Leads', team.map((member) => names[member.id]).join(', ')],
+    [isSimple() ? 'Started by' : 'Assigned by', lead ? callOf(lead) : ''],
+    [
+      isSimple() ? 'Its chats' : 'Leads',
+      team.map(({ id, title }) => (isSimple() ? title : names[id])).join(', '),
+    ],
     ['Helpers', helpers.join('; ')],
     ['Folder', employee.folder],
     [
@@ -204,7 +214,7 @@ function drawFile(id) {
     'needs-you': employee.isSeated ? 'for later' : 'needs you',
     done: `finished ${timeAgo(employee.lastActivityAt)}${employee.isUnread ? ', unread' : ''}`,
   };
-  file.title.textContent = `${names[id]}: ${employee.title}`;
+  file.title.textContent = callOf(employee);
   file.subtitle.textContent = `${employee.kind}, ${departmentOf(employee)}, ${activity[employee.status]}`;
   file.link.textContent =
     employee.status === 'needs-you'
@@ -212,9 +222,11 @@ function drawFile(id) {
       : `Open in ${employee.kind}`;
   file.link.href = employee.link;
   file.sitButton.hidden = employee.status !== 'needs-you';
-  file.sitButton.textContent = employee.isSeated
-    ? 'Call to front desk'
-    : 'Sit down';
+  const [sit, call] = isSimple()
+    ? ['Answer later', 'Back to Needs you']
+    : ['Sit down', 'Call to front desk'];
+  file.sitButton.textContent = employee.isSeated ? call : sit;
+  file.customizeButton.hidden = isSimple();
   file.ask.hidden = !employee.ask;
   file.ask.textContent = employee.ask;
   file.now.hidden = employee.status !== 'working' || !employee.doing;
@@ -222,7 +234,9 @@ function drawFile(id) {
   file.facts.replaceChildren(...drawFacts(employee));
   if (document.activeElement !== file.move) {
     file.move.replaceChildren(
-      ...departmentNames.map((name) => new Option(`Sits in ${name}`, name))
+      ...departmentNames.map(
+        (name) => new Option(`${isSimple() ? 'In' : 'Sits in'} ${name}`, name)
+      )
     );
     file.move.value = departmentOf(employee);
   }
@@ -284,9 +298,11 @@ function customize(file, id) {
 
 function confirmDismissal(file, id) {
   const { status, title, scheduled } = findEmployee(id);
-  const name = names[id];
+  const name = isSimple() ? 'this chat' : names[id];
   const notes = [
-    'They leave the office until you bring them back. The session itself stays as it is.',
+    isSimple()
+      ? 'It leaves the list until you bring it back. The chat itself stays as it is.'
+      : 'They leave the office until you bring them back. The session itself stays as it is.',
     status === 'working' && 'It is still running, and will keep running.',
     status === 'needs-you' && 'It is still waiting for your answer.',
     scheduled && 'Later runs of this scheduled task stay hidden too.',
@@ -304,11 +320,15 @@ function confirmDismissal(file, id) {
     async () => {
       dismiss.disabled = true;
       if (await setDismissed(id, true)) {
-        toast(`${name} left the office: ${title}`);
+        toast(
+          isSimple()
+            ? `Dismissed: ${title}`
+            : `${name} left the office: ${title}`
+        );
         return;
       }
       dismiss.disabled = false;
-      text.textContent = `${name} could not be dismissed. Check that the office server is running, then try again.`;
+      text.textContent = `${isSimple() ? 'This chat' : name} could not be dismissed. Check that the office server is running, then try again.`;
     },
     'danger'
   );
@@ -318,7 +338,7 @@ function confirmDismissal(file, id) {
 function openFile(id) {
   const employee = findEmployee(id);
   if (!employee) return;
-  scene?.visit(id);
+  if (!isSimple()) scene?.visit(id);
   const existing = openFiles.get(id);
   if (existing) {
     existing.raise();
@@ -327,6 +347,7 @@ function openFile(id) {
   const file = openWindow({
     label: employee.title,
     below: element('board'),
+    isOnRight: isSimple,
     onClose: () => {
       openFiles.delete(id);
       if (posing.delete(id)) draw();
@@ -353,12 +374,13 @@ function openFile(id) {
   file.sitButton = makeButton('Sit down', () =>
     setSeated(id, !findEmployee(id)?.isSeated)
   );
+  file.customizeButton = makeButton('Customize', () => customize(file, id));
   const tools = make('div', 'tools');
   tools.append(
     file.link,
     file.sitButton,
     file.chatButton,
-    makeButton('Customize', () => customize(file, id)),
+    file.customizeButton,
     makeButton('Dismiss', () => {
       if (!findEmployee(id)) return;
       closePanel(file, id);
@@ -396,6 +418,139 @@ function openFile(id) {
   measurePanels();
 }
 
+// ---------- Simple view ----------
+
+/** Chats that wait for you come first, then running ones, then unread ones. */
+function urgencyOf({ status, isSeated, isUnread }) {
+  if (status === 'needs-you') return isSeated ? 3 : 0;
+  if (status === 'working') return 1;
+  return isUnread ? 2 : 4;
+}
+
+/** Running chats keep their place, because their last activity always changes. */
+const byUrgency = (a, b) =>
+  urgencyOf(a) - urgencyOf(b) ||
+  (a.status === 'working'
+    ? a.createdAt - b.createdAt
+    : b.lastActivityAt - a.lastActivityAt);
+
+function stateOf({ status, isSeated, isUnread, lastActivityAt }) {
+  if (status === 'working') return 'Working';
+  const label = {
+    'needs-you': isSeated ? 'For later' : 'Needs you',
+    done: isUnread ? 'Unread' : 'Finished',
+  }[status];
+  return `${label}, ${timeAgo(lastActivityAt)}`;
+}
+
+function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+
+/** Leaves nodes that stay where they are, so a click or the focus is not lost. */
+function setChildren(parent, nodes) {
+  const { children } = parent;
+  if (
+    children.length === nodes.length &&
+    nodes.every((node, index) => children[index] === node)
+  )
+    return;
+  const focused = parent.contains(document.activeElement)
+    ? document.activeElement
+    : null;
+  parent.replaceChildren(...nodes);
+  focused?.focus({ preventScroll: true });
+}
+
+/** The simple view: every chat as a row, under the topic it belongs to. */
+class ChatList {
+  /** onOpen gets the id of the chat whose row was chosen. */
+  constructor(container, { onOpen }) {
+    this.container = container;
+    this.onOpen = onOpen;
+    this.sections = new Map();
+    this.rows = new Map();
+    this.remark = make('p', 'remark');
+  }
+
+  /**
+   * Takes the topics as [{ name, members }], and a remark for below them.
+   * lineOf gives the one line that says what a chat is about right now.
+   */
+  draw(topics, { lineOf, remark }) {
+    const drawn = topics.map((topic) => this.drawSection(topic, lineOf));
+    setText(this.remark, remark);
+    setChildren(this.container, remark ? [...drawn, this.remark] : drawn);
+    this.forgetOthers(topics);
+  }
+
+  drawSection({ name, members }, lineOf) {
+    let section = this.sections.get(name);
+    if (!section) {
+      section = {
+        node: make('section'),
+        count: make('small'),
+        list: make('ul'),
+      };
+      const heading = make('h2', '', name);
+      heading.append(section.count);
+      section.node.append(heading, section.list);
+      this.sections.set(name, section);
+    }
+    setText(section.count, String(members.length));
+    setChildren(
+      section.list,
+      members.toSorted(byUrgency).map((chat) => this.drawRow(chat, lineOf))
+    );
+    return section.node;
+  }
+
+  drawRow(chat, lineOf) {
+    let row = this.rows.get(chat.id);
+    if (!row) {
+      row = {
+        node: make('li'),
+        dot: make('i', 'dot'),
+        title: make('b'),
+        line: make('span', 'line'),
+        state: make('span', 'state'),
+        link: make('a'),
+      };
+      const about = makeButton('', () => this.onOpen(chat.id), 'about');
+      about.append(row.dot, row.title, row.state, row.line);
+      row.node.append(about, row.link);
+      this.rows.set(chat.id, row);
+    }
+    const { status, isSeated, isUnread, title, kind, link } = chat;
+    const line = lineOf(chat);
+    row.node.dataset.status = status;
+    row.node.classList.toggle('is-later', isSeated);
+    row.node.classList.toggle('is-unread', isUnread);
+    row.dot.dataset.status = status;
+    row.dot.classList.toggle('later', isSeated);
+    setText(row.title, title);
+    setText(row.state, stateOf(chat));
+    setText(row.line, line);
+    row.line.hidden = !line;
+    const action = status === 'needs-you' ? 'Answer' : 'Open';
+    setText(row.link, action);
+    row.link.href = link;
+    row.link.title = `${action} in ${kind}`;
+    row.link.setAttribute('aria-label', `${action} ${title} in ${kind}`);
+    return row.node;
+  }
+
+  forgetOthers(topics) {
+    const kept = new Set(topics.map(({ name }) => name));
+    const ids = new Set(
+      topics.flatMap(({ members }) => members.map(({ id }) => id))
+    );
+    for (const name of this.sections.keys())
+      if (!kept.has(name)) this.sections.delete(name);
+    for (const id of this.rows.keys()) if (!ids.has(id)) this.rows.delete(id);
+  }
+}
+
 // ---------- Panels ----------
 
 function shortTime({ status, isSeated, lastActivityAt }) {
@@ -419,14 +574,39 @@ function drawFront(departments) {
     chip.setAttribute('aria-pressed', String(filter === chip.dataset.filter));
   }
 
+  const shown = departments
+    .map((department) => ({
+      ...department,
+      members: department.members.filter(matches),
+    }))
+    .filter(({ members }) => members.length > 0);
+  const remarks = [];
+  if (shown.length === 0 && employees.length === 0)
+    remarks.push(
+      isSimple()
+        ? 'No chats in this period. Chats from the Code tab of the Claude desktop app and from Codex show up by themselves.'
+        : 'Nobody is here for this period. Chats from the Code tab of the Claude desktop app and from Codex walk in by themselves.'
+    );
+  else if (shown.length === 0)
+    remarks.push(
+      `${isSimple() ? 'No chat' : 'No one'} matches. Clear the search or choose All.`
+    );
+  if (elsewhere > 0) {
+    const chats = elsewhere === 1 ? '1 chat' : `${elsewhere} chats`;
+    remarks.push(`${chats} from other folders hidden.`);
+  }
+  if (isSimple())
+    list.draw(shown, { lineOf: currentLine, remark: remarks.join(' ') });
+  else drawRoster(shown, remarks);
+}
+
+function drawRoster(departments, remarks) {
   const rows = departments.flatMap(({ name, color, members }) => {
-    const shown = members.filter(matches);
-    if (shown.length === 0) return [];
     const heading = make('h3', '', name);
     heading.style.setProperty('--color', color);
     return [
       heading,
-      ...shown.map((employee) => {
+      ...members.map((employee) => {
         const row = makeButton('', () => openFile(employee.id));
         row.dataset.id = employee.id;
         const dot = make('i', 'dot');
@@ -446,21 +626,7 @@ function drawFront(departments) {
       }),
     ];
   });
-  if (rows.length === 0) {
-    rows.push(
-      make(
-        'p',
-        '',
-        employees.length === 0
-          ? 'Nobody is here for this period. Chats from the Code tab of the Claude desktop app and from Codex walk in by themselves.'
-          : 'No one matches. Clear the search or choose All.'
-      )
-    );
-  }
-  if (elsewhere > 0) {
-    const chats = elsewhere === 1 ? '1 chat' : `${elsewhere} chats`;
-    rows.push(make('p', 'elsewhere', `${chats} from other folders hidden.`));
-  }
+  rows.push(...remarks.map((remark) => make('p', 'remark', remark)));
   const focusedId = element('roster').contains(document.activeElement)
     ? document.activeElement.dataset.id
     : null;
@@ -491,11 +657,20 @@ function drawDismissed() {
 }
 
 async function setSeated(id, isSeated) {
+  const { title } = findEmployee(id);
   const name = names[id];
   if (!(await send('/seated', { id, isSeated })))
-    toast(`${name} could not be sent. Is the office server running?`);
+    toast(
+      isSimple()
+        ? 'That did not work. Check that the office server is running.'
+        : `${name} could not be sent. Is the office server running?`
+    );
   else if (isSeated)
-    toast(`${name} sits down, and comes back with the next question.`);
+    toast(
+      isSimple()
+        ? `For later, until its next question: ${title}`
+        : `${name} sits down, and comes back with the next question.`
+    );
 }
 
 function makeNote(employee) {
@@ -568,9 +743,14 @@ function celebrate() {
       )
       .toSorted((a, b) => b.lastActivityAt - a.lastActivityAt)[0]?.id ?? null;
   for (const [id, tickets] of Map.groupBy(fresh, workerOf)) {
-    if (scene) scene.cheer({ id, tickets });
-    else announce({ id, tickets });
+    if (isSimple()) soundGong({ id, tickets });
+    else scene.cheer({ id, tickets });
   }
+}
+
+function soundGong(cheer) {
+  if (settings.isSoundOn) playGong();
+  announce(cheer);
 }
 
 function announce({ id, tickets }) {
@@ -579,7 +759,8 @@ function announce({ id, tickets }) {
     tickets.length === 1
       ? `${tickets[0].id}: ${tickets[0].title}`
       : tickets.map((ticket) => ticket.id).join(', ');
-  toast(names[id] ? `${names[id]} finished ${what}` : `Done: ${what}`);
+  const hasWorker = names[id] && !isSimple();
+  toast(hasWorker ? `${names[id]} finished ${what}` : `Done: ${what}`);
 }
 
 function draw() {
@@ -596,29 +777,33 @@ function draw() {
   drawWhiteboard(element('tickets'), {
     board,
     employees,
-    names,
+    names: Object.fromEntries(
+      employees.map(({ id, kind }) => [id, isSimple() ? kind : names[id]])
+    ),
     onWorker: (id) => {
       element('whiteboard').close();
       openFile(id);
     },
   });
   for (const id of openFiles.keys()) drawFile(id);
-  if (!scene) return;
-  measurePanels();
-  scene.update(
-    ...floorFor(departments, {
-      board,
-      lineOf: currentLine,
-      looks: settings.looks,
-      posing,
-      isFaded: (employee) => !matches(employee),
-    })
-  );
+  if (!isSimple()) {
+    if (!scene) return;
+    measurePanels();
+    scene.update(
+      ...floorFor(departments, {
+        board,
+        lineOf: currentLine,
+        looks: settings.looks,
+        posing,
+        isFaded: (employee) => !matches(employee),
+      })
+    );
+  }
   celebrate();
 }
 
 function measurePanels() {
-  if (!scene) return;
+  if (!scene || isSimple()) return;
   const front = element('front').getBoundingClientRect();
   const questions = element('board').getBoundingClientRect();
   const isWide = innerWidth >= 1000;
@@ -661,7 +846,9 @@ function receive(snapshot) {
     const previous = lastStatus.get(employee.id);
     if (!isFirstSnapshot && previous === undefined) {
       toast(
-        `${names[employee.id]} just joined ${departmentOf(employee)}: ${employee.title}`
+        isSimple()
+          ? `New in ${departmentOf(employee)}: ${employee.title}`
+          : `${names[employee.id]} just joined ${departmentOf(employee)}: ${employee.title}`
       );
     }
     if (
@@ -669,7 +856,13 @@ function receive(snapshot) {
       previous !== 'needs-you' &&
       employee.status === 'needs-you'
     ) {
-      toast(`${names[employee.id]} needs you: ${employee.title}`);
+      toast(
+        isSimple()
+          ? `Needs you: ${employee.title}`
+          : `${names[employee.id]} needs you: ${employee.title}`
+      );
+      // In the room, whoever walks to the front desk rings it.
+      if (isSimple() && settings.isSoundOn) playBell();
     }
     lastStatus.set(employee.id, employee.status);
   }
@@ -751,35 +944,58 @@ element('controls').addEventListener('click', (event) => {
 });
 
 element('days').value = localStorage.getItem(daysStore) ?? '4';
-if (innerWidth < 760) setFold(element('front'), true);
-try {
-  const tags = new Tags(element('tags'));
-  scene = new Scene(element('stage'), {
-    onPick: (thing) => {
-      if (thing === 'whiteboard') element('whiteboard').showModal();
-      else if (thing) openFile(thing);
-    },
-    onHover: (thing) => {
-      hoveredId = thing;
-    },
-    onRing: () => settings.isSoundOn && playBell(),
-    onBark: () => settings.isSoundOn && playBark(),
-    onGong: (cheer) => {
-      if (settings.isSoundOn) playGong();
-      announce(cheer);
-    },
-    onFrame: () =>
-      tags.draw(
-        scene,
-        hoveredId,
-        (id) => `${names[id]}: ${findEmployee(id)?.title}`
-      ),
-  });
-} catch (error) {
-  element('trouble').hidden = false;
-  element('trouble').textContent =
-    `The 3D room cannot be drawn here, but the front desk still works. ${error.message}`;
+const list = new ChatList(element('list'), { onOpen: openFile });
+
+function buildRoom() {
+  try {
+    const tags = new Tags(element('tags'));
+    scene = new Scene(element('stage'), {
+      onPick: (thing) => {
+        if (thing === 'whiteboard') element('whiteboard').showModal();
+        else if (thing) openFile(thing);
+      },
+      onHover: (thing) => {
+        hoveredId = thing;
+      },
+      onRing: () => settings.isSoundOn && playBell(),
+      onBark: () => settings.isSoundOn && playBark(),
+      onGong: soundGong,
+      onFrame: () =>
+        tags.draw(
+          scene,
+          hoveredId,
+          (id) => `${names[id]}: ${findEmployee(id)?.title}`
+        ),
+    });
+  } catch (error) {
+    element('trouble').hidden = false;
+    element('trouble').textContent =
+      `The 3D room cannot be drawn here. The front desk still works, and so does the simple view. ${error.message}`;
+  }
 }
+
+/** The room is built when it is first shown, and stands still while hidden. */
+function applyView() {
+  element('view').textContent = isSimple() ? 'Office view' : 'Simple view';
+  setFold(element('front'), !isSimple() && innerWidth < 760);
+  if (!isSimple() && !scene) buildRoom();
+  if (scene) scene.isPaused = isSimple();
+  applyTheme();
+}
+
+element('view').addEventListener('click', () => {
+  for (const [id, file] of openFiles) closePanel(file, id);
+  const view = isSimple() ? 'office' : 'simple';
+  document.documentElement.dataset.view = view;
+  localStorage.setItem(viewStore, view);
+  applyView();
+  draw();
+  for (const [id, file] of openFiles) {
+    file.version = null;
+    file.settle();
+    refreshSaid(id);
+  }
+});
 element('open-whiteboard').addEventListener('click', () =>
   element('whiteboard').showModal()
 );
@@ -810,7 +1026,7 @@ element('open-settings').addEventListener('click', async () => {
 for (const type of ['pointerdown', 'keydown'])
   addEventListener(type, allowSound, { capture: true });
 document.addEventListener('visibilitychange', draw);
-applyTheme();
+applyView();
 element('theme').addEventListener('click', () => {
   const { dataset } = document.documentElement;
   dataset.theme = dataset.theme === 'light' ? 'dark' : 'light';
