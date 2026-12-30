@@ -26,7 +26,7 @@ const code = path.join(folder, 'mac/main.swift');
 const icon = path.join(folder, 'mac/icon.png');
 const name = 'Agent Office';
 const app = path.join(homedir(), 'Applications', `${name}.app`);
-const identifier = 'io.github.ryan-kug.agent-office.app';
+const identifier = 'io.github.ryankugler.agent-office.app';
 // What the app runs when the office is closed and someone wants it open.
 const startCommand = [path.join(folder, '../office'), 'start'];
 

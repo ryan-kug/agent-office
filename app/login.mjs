@@ -18,7 +18,7 @@ import {
 import { homedir, userInfo } from 'node:os';
 import path from 'node:path';
 
-const label = 'io.github.ryan-kug.agent-office';
+const label = 'io.github.ryankugler.agent-office';
 const repository = path.resolve(import.meta.dirname, '..');
 // This finds Node again at each start, so that updates of Node do no harm.
 const office = path.join(repository, 'office');
