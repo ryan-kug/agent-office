@@ -29,7 +29,7 @@ git clone https://github.com/ryan-kug/agent-office.git ~/agent-office
 That is all. Your office opens at http://localhost:5199, and it starts by itself each time
 you log in. macOS may tell you that a background item was added.
 
-You need a Mac, the Claude desktop app, and a GitHub account that can open this repository.
+You need a Mac and the Claude desktop app.
 The office runs on Node 24.15 or newer. If you have none, `office on` offers to install it
 with Homebrew, apart from any other Node you use.
 
@@ -164,7 +164,6 @@ You can also ask Claude: "My agent office in ~/agent-office does not work. Find 
 
 | What you see | What to do |
 |---|---|
-| GitHub says `Repository not found` or asks for a password | You are not signed in to GitHub in Terminal, or your account was not invited to this repository. Run `gh auth login`, or ask Claude to sign you in. |
 | `Something else already answers` | Choose another port: `PORT=5200 ~/agent-office/office on`. It is remembered. |
 | The office is empty, or someone is missing | Choose **Last 7 days**, and check **Show chats from** in Settings. See [Your first visit](#your-first-visit) for the chats that never show up. |
 | "Codex sessions could not be read" | Codex changed how it saves chats. Your Claude chats still work. Run `office update`, and [open an issue](https://github.com/ryan-kug/agent-office/issues) if it stays. |
