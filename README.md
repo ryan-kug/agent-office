@@ -12,14 +12,14 @@ needs an answer from you.
 
 **With Claude:** start a chat in the Code tab of the Claude app and send this:
 
-> Set up the agent office for me: clone https://github.com/ryan-kug/agent-office into
+> Set up the agent office for me: clone https://github.com/ryankugler/agent-office into
 > ~/agent-office, then run ~/agent-office/office on. If something is missing, tell me what
 > you will install before you do it.
 
 **Or in Terminal:**
 
 ```bash
-git clone https://github.com/ryan-kug/agent-office.git ~/agent-office
+git clone https://github.com/ryankugler/agent-office.git ~/agent-office
 ```
 
 ```bash
@@ -166,7 +166,7 @@ You can also ask Claude: "My agent office in ~/agent-office does not work. Find 
 |---|---|
 | `Something else already answers` | Choose another port: `PORT=5200 ~/agent-office/office on`. It is remembered. |
 | The office is empty, or someone is missing | Choose **Last 7 days**, and check **Show chats from** in Settings. See [Your first visit](#your-first-visit) for the chats that never show up. |
-| "Codex sessions could not be read" | Codex changed how it saves chats. Your Claude chats still work. Run `office update`, and [open an issue](https://github.com/ryan-kug/agent-office/issues) if it stays. |
+| "Codex sessions could not be read" | Codex changed how it saves chats. Your Claude chats still work. Run `office update`, and [open an issue](https://github.com/ryankugler/agent-office/issues) if it stays. |
 | The room is black or missing | The 3D view needs WebGL 2. Use a current Chrome, Safari or Firefox. The list on the right and **Simple view** work without it. |
 | No Mac reminders | In System Settings, Notifications, allow **Agent Office** if you use the Mac app, and **Script Editor** if you do not. macOS shows the reminders under that name. |
 | `office update` stops with an error | You changed a file of the office. Ask Claude to keep your change and update. |
@@ -174,7 +174,7 @@ You can also ask Claude: "My agent office in ~/agent-office does not work. Find 
 
 ## Report a problem or change something
 
-[Open an issue](https://github.com/ryan-kug/agent-office/issues) and say what you saw. Add
+[Open an issue](https://github.com/ryankugler/agent-office/issues) and say what you saw. Add
 a screenshot only of the demo office, because your own can show private details.
 
 Changes are welcome as pull requests. [AGENTS.md](AGENTS.md) says how the office is built
